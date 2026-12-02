@@ -39,7 +39,7 @@ h2{font-size:1.3rem;margin:6px 0 10px}
 .tabs{display:flex;background:var(--card);border-top:1.5px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .tabs button{flex:1;border:0;background:none;padding:8px 4px 6px;min-height:62px;display:flex;flex-direction:column;align-items:center;gap:0;color:var(--mut)}
 .tabs button[aria-selected=true]{color:var(--pri);font-weight:800;box-shadow:inset 0 3px 0 var(--pri)}
-.tabs .ic{font-size:1.5rem;line-height:1.2}.tabs .lb{font-size:.85rem}
+.tabs .ic{display:block;margin:0 auto}.tabs .lb{font-size:.85rem}
 .alertbar{position:fixed;z-index:40;top:calc(env(safe-area-inset-top) + 6px);inset-inline:10px;background:var(--pri);color:var(--onpri);border-radius:16px;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.35)}
 .alertbar[hidden]{display:none}
 .alertbar button{background:var(--onpri);color:var(--pri);border:0;border-radius:12px;padding:10px 14px;font-weight:800;min-height:44px}
@@ -48,7 +48,7 @@ h2{font-size:1.3rem;margin:6px 0 10px}
 .dial{position:absolute;inset:0;border-radius:50%;border:6px solid var(--pri);background:radial-gradient(circle,var(--card) 60%,var(--cur));transition:transform .12s linear}
 .dial .n{position:absolute;top:4px;left:50%;transform:translateX(-50%);font-weight:800;color:var(--err)}
 .kaaba{position:absolute;inset:0;transition:transform .12s linear}
-.kaaba span{position:absolute;top:-4px;left:50%;transform:translateX(-50%);font-size:2.2rem;background:var(--card);border-radius:50%;line-height:1;padding:2px}
+.kaaba span{position:absolute;top:-4px;left:50%;transform:translateX(-50%);background:var(--card);border-radius:50%;line-height:0;padding:2px;display:block}
 .needle{position:absolute;top:-6px;left:50%;width:0;height:0;margin-left:-14px;border-left:14px solid transparent;border-right:14px solid transparent;border-top:26px solid var(--pri);z-index:2}
 .compass.ok .dial{border-color:var(--ok);box-shadow:0 0 0 8px var(--cur)}
 .qinfo{text-align:center;font-size:1.05rem;margin:6px 0}
