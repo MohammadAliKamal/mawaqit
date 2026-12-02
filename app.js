@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VERSION = '1';
+var VERSION = '3';
 var $ = function (s) { return document.querySelector(s); };
 var PN = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
@@ -107,6 +107,11 @@ ar: {
  aboutP2: 'كيف تستخدمه: في تبويب المواقيت اسحب في أي مكان لتغيير اليوم. من الإعدادات اختر طريقة الحساب، أو اضبط الفجر والشروق والمغرب والعشاء يدويا، وعدّل الدقائق لكل صلاة.',
  aboutP3: 'التطبيق مصمم ليعمل مع قارئ الشاشة من أول عنصر، ويعرض الشيء نفسه نصا مكتوبا للمبصرين.',
  dev: 'المطوّر: محمد علي كمال', telegram: 'تيليجرام', github: 'جيت هب', version: 'الإصدار {0}',
+ settingsT: 'الإعدادات', back: 'رجوع إلى قائمة الإعدادات', menuHint: 'اختر قسما لفتحه',
+ muezzinT: 'صوت المؤذن', mzPick: 'اختر المؤذن', mzFajrL: 'مؤذن الفجر', mzSame: 'نفس المؤذن', mzPlay: 'استماع', mzStop: 'إيقاف الاستماع', mzNote: 'يُحمَّل صوت المؤذن عند أول استماع ثم يُحفظ في جهازك ويعمل بدون إنترنت. الاستماع هنا مقطع قصير فقط.',
+ aboutBio: 'نبذة', devH: 'المطوّر', devName: 'محمد علي كمال', accH: 'حساباتي', verH: 'الإصدار', credH: 'مصادر الأصوات',
+ credP: 'تسجيلات الأذان مأخوذة من مجموعات منشورة علنيا على الإنترنت، وحقوقها لأصحابها ولمؤذنيها. تُستعمل هنا للتنبيه الشخصي فقط.',
+ mz_afasy: 'مشاري العفاسي', mz_afasy_fajr: 'مشاري العفاسي (أذان الفجر)', mz_zahrani: 'منصور الزهراني', mz_qatami: 'ناصر القطامي', mz_filkawi: 'ياسر الفيلكاوي', mz_ali_mulla: 'علي ملا (أذان مكة)', mz_minshawi: 'محمد صديق المنشاوي',
  refMethod: 'مرجع الحساب: الزوايا القياسية للطريقة المختارة. تحقق من تقويم بلدك.', dayLabel: '{0}'
 },
 en: {
@@ -146,6 +151,11 @@ en: {
  aboutP2: 'How to use: on the Prayer times tab swipe anywhere to change the day. In Settings pick a calculation method, or set Fajr, Shurooq, Maghrib and Isha by hand, and adjust minutes for each prayer.',
  aboutP3: 'Built to work with a screen reader from the first element, and shows the same things as written text for sighted users.',
  dev: 'Developer: Mohammad Ali Kamal', telegram: 'Telegram', github: 'GitHub', version: 'Version {0}',
+ settingsT: 'Settings', back: 'Back to settings menu', menuHint: 'Choose a section to open it',
+ muezzinT: 'Muezzin voice', mzPick: 'Choose the muezzin', mzFajrL: 'Fajr muezzin', mzSame: 'Same muezzin', mzPlay: 'Listen', mzStop: 'Stop listening', mzNote: 'A muezzin voice downloads the first time you listen, then is kept on your device and works offline. Listening here plays a short clip only.',
+ aboutBio: 'About', devH: 'Developer', devName: 'Mohammad Ali Kamal', accH: 'My accounts', verH: 'Version', credH: 'Audio sources',
+ credP: 'Adhan recordings come from publicly shared collections online. Rights belong to their owners and muezzins. Used here for personal alerts only.',
+ mz_afasy: 'Mishary Alafasy', mz_afasy_fajr: 'Mishary Alafasy (Fajr adhan)', mz_zahrani: 'Mansour Al-Zahrani', mz_qatami: 'Nasser Al-Qatami', mz_filkawi: 'Yasser Al-Filkawi', mz_ali_mulla: 'Ali Mulla (Makkah adhan)', mz_minshawi: 'Mohamed Siddiq El-Minshawi',
  refMethod: '', dayLabel: '{0}'
 }};
 
@@ -157,7 +167,7 @@ var DEF = {
   locMode: 'auto', city: 'kuwait', lat: 29.3759, lon: 47.9774, place: '', lastLoc: null,
   hour12: true, hijriAdj: 0,
   alertsOn: true, alertSound: 'adhan', alertFor: { fajr: true, sunrise: false, dhuhr: true, asr: true, maghrib: true, isha: true },
-  alignSound: 'takbeer', vibrate: true, guide: true,
+  muezzin: 'afasy', muezzinFajr: 'same', alignSound: 'takbeer', vibrate: true, guide: true,
   sfx: true, vol: 0.6, tapSound: 'soft'
 };
 var S = load();
@@ -296,11 +306,14 @@ function audioEl(n) { if (!audios[n]) { var a = new Audio('audio/' + n + '.mp3')
 var unlocked = false;
 function unlock() {
   if (unlocked) return; unlocked = true; ac();
-  ['takbeer', 'adhan-short', 'adhan'].forEach(function (n) { var a = audioEl(n); a.muted = true; var p = a.play(); if (p && p.then) p.then(function () { a.pause(); a.currentTime = 0; a.muted = false; }).catch(function () { a.muted = false; }); else { a.pause(); a.muted = false; } });
+  ['takbeer', 'adhan-short'].forEach(function (n) { var a = audioEl(n); a.muted = true; var p = a.play(); if (p && p.then) p.then(function () { a.pause(); a.currentTime = 0; a.muted = false; }).catch(function () { a.muted = false; }); else { a.pause(); a.muted = false; } });
 }
 var playing = null;
-function stopAudio() { if (playing) { try { playing.pause(); playing.currentTime = 0; } catch (e) {} playing = null; } $('#alert').hidden = true; }
-function playFile(n, vol) { stopAudio(); var a = audioEl(n); a.muted = false; a.currentTime = 0; a.volume = Math.max(0.2, Math.min(1, vol == null ? 1 : vol)); playing = a; a.onended = function () { if (playing === a) { playing = null; $('#alert').hidden = true; } }; var p = a.play(); if (p && p.catch) p.catch(function () {}); return a; }
+function stopAudio() { clearTimeout(cutTimer); if (playing) { try { playing.pause(); playing.currentTime = 0; } catch (e) {} playing = null; } $('#alert').hidden = true; }
+var MZ = ['afasy', 'afasy_fajr', 'zahrani', 'qatami', 'filkawi', 'ali_mulla', 'minshawi'];
+function mzFile(k) { var id = (k === 'fajr' && S.muezzinFajr && S.muezzinFajr !== 'same') ? S.muezzinFajr : S.muezzin; if (MZ.indexOf(id) < 0) id = 'afasy'; return 'm/' + id; }
+var cutTimer = null;
+function playFile(n, vol, maxSec) { stopAudio(); clearTimeout(cutTimer); var a = audioEl(n); a.muted = false; a.currentTime = 0; a.volume = Math.max(0.2, Math.min(1, vol == null ? 1 : vol)); playing = a; a.onended = function () { if (playing === a) { playing = null; $('#alert').hidden = true; } }; var p = a.play(); if (p && p.catch) p.catch(function () {}); if (maxSec) cutTimer = setTimeout(function () { if (playing === a) stopAudio(); }, maxSec * 1000); return a; }
 function hap(pattern) {
   if (!S.vibrate) return;
   if (navigator.vibrate) { navigator.vibrate(pattern || [200, 80, 200]); return; }
@@ -396,7 +409,7 @@ function fireAlert(k, r) {
   var nm = pName(k, r && r.y, r && r.m, r && r.d), msg = k === 'sunrise' ? t('timeForSun', nm) : t('timeFor', nm);
   $('#alertText').textContent = msg; $('#alert').hidden = false;
   var snd = S.alertSound;
-  if (snd === 'adhan') playFile(k === 'sunrise' ? 'adhan-short' : 'adhan', 1); else if (snd === 'short') playFile('adhan-short', 1); else if (snd === 'takbeer') playFile('takbeer', 1); else if (snd === 'beep') { chime(); } 
+  if (snd === 'adhan') { if (k === 'sunrise') playFile('adhan-short', 1); else playFile(mzFile(k), 1); } else if (snd === 'short') playFile('adhan-short', 1); else if (snd === 'takbeer') playFile('takbeer', 1); else if (snd === 'beep') { chime(); } 
   if (snd === 'none' || snd === 'beep') setTimeout(function () { if (!playing) $('#alert').hidden = true; }, 12000);
   announce(msg);
   if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) navigator.serviceWorker.ready.then(function (reg) { reg.showNotification(t('app'), { body: msg, tag: 'mq-' + k, lang: L() }); }).catch(function () {});
@@ -490,7 +503,9 @@ $('#qStart').addEventListener('click', function () { if (Q.on) qStop(); else qSt
 function el(h) { var d = document.createElement('div'); d.innerHTML = h; return d.firstElementChild; }
 var sid = 0;
 function opts(list, val) { return list.map(function (o) { return '<option value="' + o[0] + '"' + (String(o[0]) === String(val) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join(''); }
-function buildSettings(focusId) {
+var sPage = null;
+function buildSettings(focusId, page) {
+  if (page !== undefined) sPage = page; var P = sPage;
   var B = $('#settingsBody'), lg = L(); B.innerHTML = ''; sid = 0; var g;
   function group(title) { g = el('<section class="group" aria-labelledby="g' + (++sid) + '"><h3 id="g' + sid + '">' + esc(title) + '</h3></section>'); B.appendChild(g); return g; }
   function select(id, label, list, val, fn, note) {
@@ -514,6 +529,17 @@ function buildSettings(focusId) {
   function button(id, label, fn, fill) { var r = el('<div class="row"><button type="button" class="btn' + (fill ? ' fill' : '') + '" id="' + id + '">' + esc(label) + '</button></div>'); g.appendChild(r); r.querySelector('button').addEventListener('click', function () { unlock(); fn(); }); }
   function changed(focus, rebuild) { save(); invalidate(); renderSlides(false); renderHero(); if (Q.on || !$('#p-qibla').hidden) qInit(); if (rebuild) buildSettings(focus); }
 
+  if (!P) {
+    var h0 = el('<p class="hint">' + esc(t('menuHint')) + '</p>'); B.appendChild(h0);
+    var ml = el('<nav class="smenu" aria-label="' + esc(t('settingsT')) + '"></nav>'); B.appendChild(ml);
+    [['loc', t('loc')], ['calc', t('calc')], ['offsets', t('offsets')], ['alerts', t('alerts')], ['muezzin', t('muezzinT')], ['qibla', t('qs')], ['sounds', t('sounds')], ['display', t('display')], ['about', t('about')]].forEach(function (p) { var b = el('<button type="button" class="btn menu" id="m-' + p[0] + '"><span>' + esc(p[1]) + '</span><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'); ml.appendChild(b); b.addEventListener('click', function () { tap(); buildSettings(null, p[0]); var hh = $('#sub-h'); if (hh) hh.focus(); window.scrollTo(0, 0); }); });
+    if (focusId) { var f0 = document.getElementById(focusId); if (f0) f0.focus(); }
+    return;
+  }
+  var pt = { loc: 'loc', calc: 'calc', offsets: 'offsets', alerts: 'alerts', muezzin: 'muezzinT', qibla: 'qs', sounds: 'sounds', display: 'display', about: 'about' };
+  var hd = el('<div class="subhead"><button type="button" class="btn" id="sub-back">' + esc(t('back')) + '</button><h2 id="sub-h" tabindex="-1">' + esc(t(pt[P])) + '</h2></div>'); B.appendChild(hd);
+  hd.querySelector('button').addEventListener('click', function () { tap(); var cur = P; buildSettings(null, null); var f = document.getElementById('m-' + cur); if (f) f.focus(); window.scrollTo(0, 0); });
+  if (P === 'loc') {
   // location
   group(t('loc'));
   select('s-locmode', t('loc'), [['auto', t('locAuto')], ['city', t('locCity')], ['coords', t('locCoords')]], S.locMode, function (v) { S.locMode = v; changed('s-locmode', true); if (v === 'auto') refreshGPS(true); });
@@ -521,7 +547,8 @@ function buildSettings(focusId) {
   if (S.locMode === 'coords') { num('s-lat', t('lat'), S.lat, function (v) { S.lat = v; changed(); }); num('s-lon', t('lon'), S.lon, function (v) { S.lon = v; changed(); }); var r = el('<div class="row"><label for="s-place">' + esc(t('placeName')) + '</label><input type="text" id="s-place" value="' + esc(S.place) + '"></div>'); g.appendChild(r); r.querySelector('input').addEventListener('change', function (e) { S.place = e.target.value; changed(); }); }
   var ls = el('<p id="locStatus" class="hint" role="status"></p>'); g.appendChild(ls); rebuildLocStatus();
   if (S.locMode === 'auto') button('s-refloc', t('refreshLoc'), function () { refreshGPS(true); });
-
+  }
+  if (P === 'calc') {
   // calc
   group(t('calc'));
   select('s-method', t('method'), METHOD_LIST.map(function (m) { return [m[0], L() === 'ar' ? m[1] : m[2]]; }), S.method, function (v) {
@@ -538,12 +565,14 @@ function buildSettings(focusId) {
     select('s-im', t('ishaMode'), [['angle', t('imAngle')], ['min', t('imMin')]], S.custom.ishaMode, function (v) { S.custom.ishaMode = v; changed('s-im', true); });
     num('s-iv', t('ishaVal'), S.custom.ishaVal, function (v) { S.custom.ishaVal = v; changed(); });
   }
-
+  }
+  if (P === 'offsets') {
   // offsets
   group(t('offsets')); g.appendChild(el('<p class="hint">' + esc(t('offsetsHelp')) + '</p>'));
   PN.forEach(function (k) { stepper('s-off-' + k, t(k), +S.offsets[k] || 0, -60, 60, 1, function (v) { return nd((v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v)) + ' ' + t('minShort'); }, function (v) { S.offsets[k] = v; changed(); }); });
   button('s-offreset', t('resetOffsets'), function () { PN.forEach(function (k) { S.offsets[k] = 0; }); changed('s-offreset', true); announce(t('resetOffsets')); });
-
+  }
+  if (P === 'alerts') {
   // alerts
   group(t('alerts'));
   toggle('s-alerts', t('alertsOn'), S.alertsOn, function (v) { S.alertsOn = v; save(); });
@@ -554,32 +583,55 @@ function buildSettings(focusId) {
   if ('Notification' in window && Notification.permission === 'default') button('s-notif', t('notifPerm'), function () { Notification.requestPermission().then(function () { buildSettings('s-notif'); }); });
   else g.appendChild(el('<p class="hint">' + esc(np) + '</p>'));
   g.appendChild(el('<p class="hint">' + esc(t('alertNote')) + '</p>'));
-
+  }
+  if (P === 'muezzin') {
+  // muezzin
+  group(t('muezzinT')); g.appendChild(el('<p class="hint">' + esc(t('mzNote')) + '</p>'));
+  var mzList = MZ.map(function (id) { return [id, t('mz_' + id)]; });
+  mzList.forEach(function (o) {
+    var id = o[0], nm = o[1];
+    var r = el('<div class="row mzrow"><label class="sw" for="mz-' + id + '"><span>' + esc(nm) + '</span><input type="radio" name="mz" id="mz-' + id + '"' + (S.muezzin === id ? ' checked' : '') + '></label><button type="button" class="btn" id="mzp-' + id + '" aria-label="' + esc(t('mzPlay') + ': ' + nm) + '">' + esc(t('mzPlay')) + '</button></div>'); g.appendChild(r);
+    r.querySelector('input').addEventListener('change', function () { tap(); S.muezzin = id; save(); });
+    var pb = r.querySelector('button');
+    pb.addEventListener('click', function () { unlock(); if (playing && playing === audioEl('m/' + id) && pb.dataset.on === '1') { stopAudio(); pb.dataset.on = ''; pb.textContent = t('mzPlay'); pb.setAttribute('aria-label', t('mzPlay') + ': ' + nm); return; } [].forEach.call(document.querySelectorAll('.mzrow button'), function (x) { x.dataset.on = ''; x.textContent = t('mzPlay'); }); pb.dataset.on = '1'; pb.textContent = t('mzStop'); pb.setAttribute('aria-label', t('mzStop') + ': ' + nm); var a = playFile('m/' + id, 1, 20); a.addEventListener('ended', function () { pb.dataset.on = ''; pb.textContent = t('mzPlay'); }, { once: true }); setTimeout(function () { if (playing !== a) { pb.dataset.on = ''; pb.textContent = t('mzPlay'); } }, 20500); });
+  });
+  select('s-mzf', t('mzFajrL'), [['same', t('mzSame')]].concat(mzList), S.muezzinFajr || 'same', function (v) { S.muezzinFajr = v; save(); });
+  }
+  if (P === 'qibla') {
   // qibla
   group(t('qs'));
   select('s-align', t('alignSound'), [['takbeer', t('as2_takbeer')], ['adhan', t('as2_adhan')], ['chime', t('as2_chime')], ['none', t('as2_none')]], S.alignSound, function (v) { S.alignSound = v; save(); });
   button('s-atest2', t('test'), function () { alignFire(); });
   toggle('s-vib', t('vibrate'), S.vibrate, function (v) { S.vibrate = v; save(); if (v) hap([150]); });
   toggle('s-guide', t('guide'), S.guide, function (v) { S.guide = v; save(); });
-
+  }
+  if (P === 'sounds') {
   // sounds
   group(t('sounds'));
   toggle('s-sfx', t('sfx'), S.sfx, function (v) { S.sfx = v; save(); });
   stepper('s-vol', t('volume'), Math.round(S.vol * 10), 1, 10, 1, function (v) { return nd(v * 10) + '٪'.replace('٪', L() === 'ar' ? '٪' : '%'); }, function (v) { S.vol = v / 10; save(); });
   select('s-tap', t('tapSound'), [['soft', t('ts_soft')], ['drop', t('ts_drop')], ['bell', t('ts_bell')]], S.tapSound, function (v) { S.tapSound = v; save(); });
   button('s-tapt', t('preview'), function () { var o = S.sfx; S.sfx = true; tap(); S.sfx = o; });
-
+  }
+  if (P === 'display') {
   // display
   group(t('display'));
   select('s-lang', t('lang'), [['auto', t('langAuto')], ['ar', 'العربية'], ['en', 'English']], S.lang, function (v) { S.lang = v; save(); invalidate(); renderAll(); buildSettings('s-lang'); qInit(); });
   select('s-clock', t('clock'), [['12', t('c12')], ['24', t('c24')]], S.hour12 ? '12' : '24', function (v) { S.hour12 = v === '12'; changed(); });
   stepper('s-hadj', t('hijriAdj'), +S.hijriAdj || 0, -3, 3, 1, function (v) { return nd((v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v)); }, function (v) { S.hijriAdj = v; changed(); });
-
+  }
+  if (P === 'about') {
   // about
   group(t('about')); g.classList.add('about');
-  [t('aboutP1'), t('aboutP2'), t('aboutP3'), t('dev')].forEach(function (x) { g.appendChild(el('<p>' + esc(x) + '</p>')); });
-  g.appendChild(el('<p><a href="https://t.me/Dr_Mohammad_Kamal" target="_blank" rel="noopener">' + esc(t('telegram')) + '</a> · <a href="https://github.com/MohammadAliKamal" target="_blank" rel="noopener">' + esc(t('github')) + '</a></p>'));
-  g.appendChild(el('<p class="hint">' + esc(t('version', nd(VERSION))) + '</p>'));
+  g.appendChild(el('<h4>' + esc(t('aboutBio')) + '</h4>'));
+  [t('aboutP1'), t('aboutP2'), t('aboutP3')].forEach(function (x) { g.appendChild(el('<p>' + esc(x) + '</p>')); });
+  g.appendChild(el('<h4>' + esc(t('devH')) + '</h4>')); g.appendChild(el('<p>' + esc(t('devName')) + '</p>'));
+  g.appendChild(el('<h4>' + esc(t('accH')) + '</h4>'));
+  g.appendChild(el('<p><a href="https://t.me/Dr_Mohammad_Kamal" target="_blank" rel="noopener">' + esc(t('telegram')) + '</a></p>'));
+  g.appendChild(el('<p><a href="https://github.com/MohammadAliKamal" target="_blank" rel="noopener">' + esc(t('github')) + '</a></p>'));
+  g.appendChild(el('<h4>' + esc(t('verH')) + '</h4>')); g.appendChild(el('<p>' + esc(nd(VERSION)) + '</p>'));
+  g.appendChild(el('<h4>' + esc(t('credH')) + '</h4>')); g.appendChild(el('<p class="hint" style="text-align:start;margin:0">' + esc(t('credP')) + '</p>'));
+  }
   if (focusId) { var f = document.getElementById(focusId); if (f) f.focus(); }
 }
 function rebuildLocStatus() { var e = $('#locStatus'); if (e) e.textContent = gpsMsg || (getLoc().pending ? t('locDefault') : getLoc().name); }

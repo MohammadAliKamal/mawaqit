@@ -72,3 +72,11 @@ select,input[type=number],input[type=text]{font:inherit;min-height:48px;border:1
 .about p{margin:6px 0}
 a{color:var(--pri);font-weight:600}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.smenu{display:flex;flex-direction:column;gap:10px;margin:8px 0}
+.btn.menu{display:flex;justify-content:space-between;align-items:center;text-align:start;min-height:56px;font-size:1.05rem;background:var(--card)}
+.subhead{display:flex;flex-direction:column;gap:8px;margin:0 0 10px}.subhead h2{margin:4px 0}
+.about h4{margin:14px 0 4px;color:var(--pri);font-size:1rem}
+.mzrow{display:flex;align-items:center;gap:10px}.mzrow .sw{flex:1}
+.subhead ~ .group > h3{display:none}
+.row.mzrow{display:flex;flex-direction:row;align-items:center;gap:10px}.mzrow .sw{flex:1;display:flex;justify-content:space-between;text-align:start}
+.mzrow .btn{min-width:96px}
