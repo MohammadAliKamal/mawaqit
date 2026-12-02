@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VERSION = '3';
+var VERSION = '4';
 var $ = function (s) { return document.querySelector(s); };
 var PN = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
@@ -91,8 +91,8 @@ ar: {
  plus: 'زيادة دقيقة', minus: 'نقصان دقيقة', minShort: 'د',
  display: 'العرض واللغة', lang: 'اللغة', langAuto: 'حسب الجهاز', langAr: 'العربية', langEn: 'English',
  clock: 'نظام الساعة', c12: '١٢ ساعة', c24: '٢٤ ساعة', hijriAdj: 'تعديل التاريخ الهجري (أيام)',
- alerts: 'الأذان والتنبيهات', alertsOn: 'تشغيل التنبيهات', alertSound: 'صوت التنبيه',
- as_adhan: 'أذان كامل', as_short: 'أذان قصير', as_takbeer: 'تكبير', as_beep: 'نغمة هادئة', as_none: 'بدون صوت',
+ alerts: 'الأذان والتنبيهات', alertsOn: 'تشغيل التنبيهات', alertSound: 'صوت أذان الصلوات: تكبير فقط أو أذان كامل',
+ as_adhan: 'أذان كامل', as_short: 'أذان قصير (أربع تكبيرات)', as_takbeer: 'تكبير فقط', as_beep: 'نغمة هادئة', as_none: 'بدون صوت',
  alertsWhich: 'الصلوات التي ينبّه لها', notifPerm: 'السماح بإشعارات النظام', notifGranted: 'إشعارات النظام مسموحة', notifDenied: 'إشعارات النظام ممنوعة من إعدادات الجهاز', notifUnsupported: 'الجهاز لا يدعم الإشعارات هنا',
  test: 'جرّب الصوت', alertNote: 'تنبيه الأذان يعمل ما دام التطبيق مفتوحا أو شغّالا في الخلفية. آيفون لا يسمح لتطبيقات الويب بالعمل والشاشة مقفلة.',
  stopAdhan: 'إيقاف الأذان', timeFor: 'حان الآن موعد صلاة {0}', timeForSun: 'حان الآن موعد {0}',
@@ -135,8 +135,8 @@ en: {
  plus: 'Add one minute', minus: 'Subtract one minute', minShort: 'min',
  display: 'Display and language', lang: 'Language', langAuto: 'Follow device', langAr: 'العربية', langEn: 'English',
  clock: 'Clock', c12: '12 hour', c24: '24 hour', hijriAdj: 'Hijri date adjustment (days)',
- alerts: 'Adhan and alerts', alertsOn: 'Alerts on', alertSound: 'Alert sound',
- as_adhan: 'Full adhan', as_short: 'Short adhan', as_takbeer: 'Takbeer', as_beep: 'Soft tone', as_none: 'Silent',
+ alerts: 'Adhan and alerts', alertsOn: 'Alerts on', alertSound: 'Prayer alert sound: takbeer only or full adhan',
+ as_adhan: 'Full adhan', as_short: 'Short adhan (4 takbeers)', as_takbeer: 'Takbeer only', as_beep: 'Soft tone', as_none: 'Silent',
  alertsWhich: 'Prayers to alert for', notifPerm: 'Allow system notifications', notifGranted: 'System notifications allowed', notifDenied: 'System notifications are blocked in device settings', notifUnsupported: 'Notifications are not supported here',
  test: 'Test sound', alertNote: 'Adhan alerts work while the app is open or running in the background. iPhone does not let web apps run while the screen is locked.',
  stopAdhan: 'Stop adhan', timeFor: 'It is time for {0}', timeForSun: 'It is time for {0}',
@@ -301,19 +301,31 @@ function tap(kind) {
   else tone(540, 0.07);
 }
 function chime() { tone(660, 0.35); tone(880, 0.4, { at: 0.18 }); tone(1100, 0.5, { at: 0.38, vol: 0.8 }); }
-var audios = {};
-function audioEl(n) { if (!audios[n]) { var a = new Audio('audio/' + n + '.mp3'); a.preload = 'auto'; audios[n] = a; } return audios[n]; }
+var SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+var P = null, curName = '', playCb = null, cutTimer = null, playing = null;
+function player() { if (!P) { P = new Audio(); P.preload = 'auto'; P.setAttribute('playsinline', ''); P.setAttribute('webkit-playsinline', ''); P.addEventListener('ended', function () { if (curName) endPlay(); }); P.addEventListener('error', function () { if (curName) endPlay(); }); } return P; }
+function endPlay() { clearTimeout(cutTimer); playing = null; $('#alert').hidden = true; var cb = playCb; playCb = null; if (cb) { try { cb(); } catch (e) {} } }
 var unlocked = false;
 function unlock() {
-  if (unlocked) return; unlocked = true; ac();
-  ['takbeer', 'adhan-short'].forEach(function (n) { var a = audioEl(n); a.muted = true; var p = a.play(); if (p && p.then) p.then(function () { a.pause(); a.currentTime = 0; a.muted = false; }).catch(function () { a.muted = false; }); else { a.pause(); a.muted = false; } });
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  ac();
+  if (unlocked) return; unlocked = true;
+  var a = player(); try { a.src = SILENT; curName = ''; var pr = a.play(); if (pr && pr.then) pr.then(function () { if (!playing) a.pause(); }).catch(function () { unlocked = false; }); } catch (e) { unlocked = false; }
 }
-var playing = null;
-function stopAudio() { clearTimeout(cutTimer); if (playing) { try { playing.pause(); playing.currentTime = 0; } catch (e) {} playing = null; } $('#alert').hidden = true; }
+function stopAudio() { clearTimeout(cutTimer); if (P) { try { P.pause(); } catch (e) {} } endPlay(); }
 var MZ = ['afasy', 'afasy_fajr', 'zahrani', 'qatami', 'filkawi', 'ali_mulla', 'minshawi'];
 function mzFile(k) { var id = (k === 'fajr' && S.muezzinFajr && S.muezzinFajr !== 'same') ? S.muezzinFajr : S.muezzin; if (MZ.indexOf(id) < 0) id = 'afasy'; return 'm/' + id; }
-var cutTimer = null;
-function playFile(n, vol, maxSec) { stopAudio(); clearTimeout(cutTimer); var a = audioEl(n); a.muted = false; a.currentTime = 0; a.volume = Math.max(0.2, Math.min(1, vol == null ? 1 : vol)); playing = a; a.onended = function () { if (playing === a) { playing = null; $('#alert').hidden = true; } }; var p = a.play(); if (p && p.catch) p.catch(function () {}); if (maxSec) cutTimer = setTimeout(function () { if (playing === a) stopAudio(); }, maxSec * 1000); return a; }
+function playFile(n, vol, maxSec, cb) {
+  stopAudio(); var a = player(); ac();
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  if (curName !== n) { a.src = 'audio/' + n + '.mp3'; curName = n; try { a.load(); } catch (e) {} }
+  try { a.currentTime = 0; } catch (e) {}
+  a.muted = false; a.volume = Math.max(0.2, Math.min(1, vol == null ? 1 : vol));
+  playing = n; playCb = cb || null;
+  var pr = a.play(); if (pr && pr.catch) pr.catch(function () { if (playing === n) { /* blocked: fall back to a Web Audio tone so there is always a sound */ endPlay(); chime(); } });
+  if (maxSec) cutTimer = setTimeout(function () { if (playing === n) stopAudio(); }, maxSec * 1000);
+  return a;
+}
 function hap(pattern) {
   if (!S.vibrate) return;
   if (navigator.vibrate) { navigator.vibrate(pattern || [200, 80, 200]); return; }
@@ -593,7 +605,10 @@ function buildSettings(focusId, page) {
     var r = el('<div class="row mzrow"><label class="sw" for="mz-' + id + '"><span>' + esc(nm) + '</span><input type="radio" name="mz" id="mz-' + id + '"' + (S.muezzin === id ? ' checked' : '') + '></label><button type="button" class="btn" id="mzp-' + id + '" aria-label="' + esc(t('mzPlay') + ': ' + nm) + '">' + esc(t('mzPlay')) + '</button></div>'); g.appendChild(r);
     r.querySelector('input').addEventListener('change', function () { tap(); S.muezzin = id; save(); });
     var pb = r.querySelector('button');
-    pb.addEventListener('click', function () { unlock(); if (playing && playing === audioEl('m/' + id) && pb.dataset.on === '1') { stopAudio(); pb.dataset.on = ''; pb.textContent = t('mzPlay'); pb.setAttribute('aria-label', t('mzPlay') + ': ' + nm); return; } [].forEach.call(document.querySelectorAll('.mzrow button'), function (x) { x.dataset.on = ''; x.textContent = t('mzPlay'); }); pb.dataset.on = '1'; pb.textContent = t('mzStop'); pb.setAttribute('aria-label', t('mzStop') + ': ' + nm); var a = playFile('m/' + id, 1, 20); a.addEventListener('ended', function () { pb.dataset.on = ''; pb.textContent = t('mzPlay'); }, { once: true }); setTimeout(function () { if (playing !== a) { pb.dataset.on = ''; pb.textContent = t('mzPlay'); } }, 20500); });
+    pb.addEventListener('click', function () { unlock(); var reset = function () { pb.dataset.on = ''; pb.textContent = t('mzPlay'); pb.setAttribute('aria-label', t('mzPlay') + ': ' + nm); };
+      if (playing === 'm/' + id && pb.dataset.on === '1') { stopAudio(); return; }
+      [].forEach.call(document.querySelectorAll('.mzrow button'), function (x) { x.dataset.on = ''; x.textContent = t('mzPlay'); });
+      pb.dataset.on = '1'; pb.textContent = t('mzStop'); pb.setAttribute('aria-label', t('mzStop') + ': ' + nm); playFile('m/' + id, 1, 20, reset); });
   });
   select('s-mzf', t('mzFajrL'), [['same', t('mzSame')]].concat(mzList), S.muezzinFajr || 'same', function (v) { S.muezzinFajr = v; save(); });
   }
