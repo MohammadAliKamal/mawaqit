@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VERSION = '5';
+var VERSION = '6';
 var $ = function (s) { return document.querySelector(s); };
 var PN = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
@@ -396,6 +396,7 @@ function renderAll() { renderStatic(); renderSlides(false); renderHero(); }
 
 var lastSrMin = -1;
 function tick() {
+  if (document.hidden) return;
   var now = Date.now(), st = state(now);
   if (st.next) {
     var s = Math.max(0, Math.floor((st.next.ms - now) / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sc = s % 60;
@@ -547,6 +548,7 @@ function buildSettings(focusId, page) {
     var h0 = el('<p class="hint">' + esc(t('menuHint')) + '</p>'); B.appendChild(h0);
     var ml = el('<nav class="smenu" aria-label="' + esc(t('settingsT')) + '"></nav>'); B.appendChild(ml);
     [['loc', t('loc')], ['calc', t('calc')], ['offsets', t('offsets')], ['alerts', t('alerts')], ['muezzin', t('muezzinT')], ['qibla', t('qs')], ['sounds', t('sounds')], ['display', t('display')], ['about', t('about')]].forEach(function (p) { var b = el('<button type="button" class="btn menu" id="m-' + p[0] + '"><span>' + esc(p[1]) + '</span><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'); ml.appendChild(b); b.addEventListener('click', function () { tap(); buildSettings(null, p[0]); var hh = $('#sub-h'); if (hh) hh.focus(); window.scrollTo(0, 0); }); });
+    B.appendChild(el('<p class="hint" id="verLine">' + esc(t('verH') + ': ' + nd(VERSION)) + '</p>'));
     if (focusId) { var f0 = document.getElementById(focusId); if (f0) f0.focus(); }
     return;
   }
@@ -674,6 +676,13 @@ if (window.matchMedia) { try { window.matchMedia('(prefers-color-scheme: dark)')
 renderAll();
 setInterval(tick, 1000);
 if (S.locMode === 'auto') refreshGPS(false);
-if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+if ('serviceWorker' in navigator) {
+  var hadCtl = !!navigator.serviceWorker.controller, reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadCtl && !reloaded && !playing) { reloaded = true; location.reload(); } hadCtl = true; });
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
+    var chk = function () { try { reg.update(); } catch (e) {} };
+    chk(); document.addEventListener('visibilitychange', function () { if (!document.hidden) chk(); }); setInterval(chk, 600000);
+  }).catch(function () {}); });
+}
 window.__mq = { state: function () { return state(Date.now()); }, S: S, goDay: goDay, fire: fireAlert };
 })();
