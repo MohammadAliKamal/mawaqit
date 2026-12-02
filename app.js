@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VERSION = '7';
+var VERSION = '8';
 var $ = function (s) { return document.querySelector(s); };
 var PN = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
