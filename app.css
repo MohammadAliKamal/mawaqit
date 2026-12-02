@@ -45,9 +45,9 @@ h2{font-size:1.3rem;margin:6px 0 10px}
 .alertbar button{background:var(--onpri);color:var(--pri);border:0;border-radius:12px;padding:10px 14px;font-weight:800;min-height:44px}
 /* compass */
 .compass{position:relative;width:min(78vw,52vh,340px);aspect-ratio:1;margin:8px auto}
-.dial{position:absolute;inset:0;border-radius:50%;border:6px solid var(--pri);background:radial-gradient(circle,var(--card) 60%,var(--cur));transition:transform .12s linear}
+.dial{position:absolute;inset:0;border-radius:50%;border:6px solid var(--pri);background:radial-gradient(circle,var(--card) 60%,var(--cur));transition:none}
 .dial .n{position:absolute;top:4px;left:50%;transform:translateX(-50%);font-weight:800;color:var(--err)}
-.kaaba{position:absolute;inset:0;transition:transform .12s linear}
+.kaaba{position:absolute;inset:0}
 .kaaba span{position:absolute;top:-4px;left:50%;transform:translateX(-50%);background:var(--card);border-radius:50%;line-height:0;padding:2px;display:block}
 .needle{position:absolute;top:-6px;left:50%;width:0;height:0;margin-left:-14px;border-left:14px solid transparent;border-right:14px solid transparent;border-top:26px solid var(--pri);z-index:2}
 .compass.ok .dial{border-color:var(--ok);box-shadow:0 0 0 8px var(--cur)}

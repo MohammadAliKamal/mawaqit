@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VERSION = '9';
+var VERSION = '10';
 var $ = function (s) { return document.querySelector(s); };
 var PN = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
@@ -486,8 +486,8 @@ function qHeading(h) {
   else {
     // circular adaptive low-pass: calm when still, quick when turning
     var d = ((h - Q.smooth + 540) % 360) - 180, ad0 = Math.abs(d);
-    if (ad0 > 60) { Q.jump = (Q.jump || 0) + 1; if (Q.jump < 3) return; } else Q.jump = 0;   // ignore single wild spikes
-    var al = Math.max(0.1, Math.min(0.55, 0.1 + ad0 / 70));
+    if (ad0 > 100) { Q.jump = (Q.jump || 0) + 1; if (Q.jump < 2) return; } else Q.jump = 0;   // ignore single wild spikes
+    var al = ad0 < 1.5 ? 0.2 : Math.min(0.95, 0.4 + ad0 / 25);   // quiet when still, near-instant when turning
     Q.smooth = PT.fix(Q.smooth + d * al, 360);
   }
   // continuous (unwrapped) display angle so the dial never spins the long way round
