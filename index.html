@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مواقيت</title>
+<meta name="theme-color" content="#0b3d2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="مواقيت">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip" href="#main" id="skip">Skip</a>
+<div id="live" class="sr" role="status" aria-live="polite" aria-atomic="true"></div>
+<div id="alert" class="alertbar" role="alert" hidden>
+  <span id="alertText"></span>
+  <button id="alertStop" type="button"></button>
+</div>
+
+<header class="top">
+  <h1 id="appTitle">مواقيت</h1>
+</header>
+
+<main id="main" tabindex="-1">
+  <!-- Times -->
+  <section id="p-times" role="tabpanel" aria-labelledby="t-times" class="panel">
+    <div class="hero">
+      <button id="cityBtn" type="button" class="city"></button>
+      <div class="nextlabel" id="nextLabel"></div>
+      <div class="count" id="countVis" aria-hidden="true">--:--:--</div>
+      <div class="sr" id="countSr" role="timer" aria-live="off"></div>
+      <button id="todayBtn" type="button" class="chip" hidden></button>
+    </div>
+    <div class="nav">
+      <button id="prevDay" type="button" class="nb"></button>
+      <button id="nextDay" type="button" class="nb"></button>
+    </div>
+    <div id="carousel" class="carousel" dir="rtl"></div>
+    <p class="hint sr2" id="swipeHint"></p>
+  </section>
+
+  <!-- Qibla -->
+  <section id="p-qibla" role="tabpanel" aria-labelledby="t-qibla" class="panel" hidden>
+    <h2 id="qTitle"></h2>
+    <div class="compass" id="compass">
+      <div class="dial" id="dial" aria-hidden="true">
+        <span class="n">N</span>
+        <div class="kaaba" id="kaaba"><span>🕋</span></div>
+      </div>
+      <div class="needle" aria-hidden="true"></div>
+    </div>
+    <div id="qInfo" class="qinfo"></div>
+    <div id="qStatus" class="qstatus" role="status" aria-live="polite"></div>
+    <button id="qStart" type="button" class="big"></button>
+    <p class="hint" id="qHint"></p>
+  </section>
+
+  <!-- Settings -->
+  <section id="p-settings" role="tabpanel" aria-labelledby="t-settings" class="panel" hidden>
+    <h2 id="sTitle"></h2>
+    <div id="settingsBody"></div>
+  </section>
+</main>
+
+<nav class="tabs" role="tablist" id="tabs">
+  <button role="tab" id="t-times" aria-controls="p-times" aria-selected="true" type="button"><span class="ic" aria-hidden="true">🕌</span><span class="lb" id="lb-times"></span></button>
+  <button role="tab" id="t-qibla" aria-controls="p-qibla" aria-selected="false" type="button" tabindex="-1"><span class="ic" aria-hidden="true">🧭</span><span class="lb" id="lb-qibla"></span></button>
+  <button role="tab" id="t-settings" aria-controls="p-settings" aria-selected="false" type="button" tabindex="-1"><span class="ic" aria-hidden="true">⚙️</span><span class="lb" id="lb-settings"></span></button>
+</nav>
+<script src="calc.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
