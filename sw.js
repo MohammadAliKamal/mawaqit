@@ -1,4 +1,4 @@
-var C='mawaqit-v6';
+var C='mawaqit-v7';
 var FILES=['./','index.html','app.css','calc.js','app.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','audio/takbeer.mp3','audio/adhan-short.mp3'];
 self.addEventListener('install',function(e){self.skipWaiting();e.waitUntil(caches.open(C).then(function(c){return Promise.all(FILES.map(function(f){return fetch(new Request(f,{cache:'reload'})).then(function(r){if(r&&r.ok)return c.put(f,r);}).catch(function(){});}));}));});
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(x){return x!==C;}).map(function(x){return caches.delete(x);}));}).then(function(){return self.clients.claim();}));});

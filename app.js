@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VERSION = '6';
+var VERSION = '7';
 var $ = function (s) { return document.querySelector(s); };
 var PN = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
@@ -346,10 +346,9 @@ function renderStatic() {
   var lg = L(); document.documentElement.lang = lg; document.documentElement.dir = lg === 'ar' ? 'rtl' : 'ltr';
   document.title = t('app'); $('#appTitle').textContent = t('app'); $('#skip').textContent = t('skip');
   $('#lb-times').textContent = t('t_times'); $('#lb-qibla').textContent = t('t_qibla'); $('#lb-settings').textContent = t('t_settings');
-  $('#prevDay').textContent = t('prevDay'); $('#nextDay').textContent = t('nextDay');
-  $('#todayBtn').textContent = t('backToday'); $('#swipeHint').textContent = t('swipeHint');
+  $('#todayBtn').textContent = t('backToday');
   $('#alertStop').textContent = t('stopAdhan');
-  $('#qTitle').textContent = t('qibla'); $('#sTitle').textContent = t('t_settings'); $('#qHint').textContent = t('qHint');
+  $('#qTitle').textContent = t('qibla'); $('#sTitle').textContent = t('t_settings');
   $('#apple-title') && 0;
 }
 function renderSlides(focusHead) {
@@ -545,7 +544,7 @@ function buildSettings(focusId, page) {
   function changed(focus, rebuild) { save(); invalidate(); renderSlides(false); renderHero(); if (Q.on || !$('#p-qibla').hidden) qInit(); if (rebuild) buildSettings(focus); }
 
   if (!P) {
-    var h0 = el('<p class="hint">' + esc(t('menuHint')) + '</p>'); B.appendChild(h0);
+    
     var ml = el('<nav class="smenu" aria-label="' + esc(t('settingsT')) + '"></nav>'); B.appendChild(ml);
     [['loc', t('loc')], ['calc', t('calc')], ['offsets', t('offsets')], ['alerts', t('alerts')], ['muezzin', t('muezzinT')], ['qibla', t('qs')], ['sounds', t('sounds')], ['display', t('display')], ['about', t('about')]].forEach(function (p) { var b = el('<button type="button" class="btn menu" id="m-' + p[0] + '"><span>' + esc(p[1]) + '</span><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'); ml.appendChild(b); b.addEventListener('click', function () { tap(); buildSettings(null, p[0]); var hh = $('#sub-h'); if (hh) hh.focus(); window.scrollTo(0, 0); }); });
     B.appendChild(el('<p class="hint" id="verLine">' + esc(t('verH') + ': ' + nd(VERSION)) + '</p>'));
@@ -573,7 +572,6 @@ function buildSettings(focusId, page) {
   });
   select('s-asr', t('asrCalc'), [[1, t('asr1')], [2, t('asr2')]], S.asr, function (v) { S.asr = +v; changed(); });
   if (S.method === 'custom') {
-    var hp = el('<p class="hint">' + esc(t('customHelp')) + '</p>'); g.appendChild(hp);
     num('s-fajr', t('fajrAngle'), S.custom.fajr, function (v) { S.custom.fajr = v; changed(); });
     num('s-shur', t('shurooqAngle'), S.custom.shurooq, function (v) { S.custom.shurooq = v; changed(); });
     select('s-mm', t('maghribMode'), [['min', t('mmMin')], ['angle', t('mmAngle')]], S.custom.maghribMode, function (v) { S.custom.maghribMode = v; changed('s-mm', true); });
@@ -584,7 +582,7 @@ function buildSettings(focusId, page) {
   }
   if (P === 'offsets') {
   // offsets
-  group(t('offsets')); g.appendChild(el('<p class="hint">' + esc(t('offsetsHelp')) + '</p>'));
+  group(t('offsets'));
   PN.forEach(function (k) { stepper('s-off-' + k, t(k), +S.offsets[k] || 0, -60, 60, 1, function (v) { return nd((v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v)) + ' ' + t('minShort'); }, function (v) { S.offsets[k] = v; changed(); }); });
   button('s-offreset', t('resetOffsets'), function () { PN.forEach(function (k) { S.offsets[k] = 0; }); changed('s-offreset', true); announce(t('resetOffsets')); });
   }
@@ -597,12 +595,11 @@ function buildSettings(focusId, page) {
   button('s-atest', t('test'), function () { fireAlert('fajr', null); });
   var np = ('Notification' in window) ? (Notification.permission === 'granted' ? t('notifGranted') : Notification.permission === 'denied' ? t('notifDenied') : '') : t('notifUnsupported');
   if ('Notification' in window && Notification.permission === 'default') button('s-notif', t('notifPerm'), function () { Notification.requestPermission().then(function () { buildSettings('s-notif'); }); });
-  else g.appendChild(el('<p class="hint">' + esc(np) + '</p>'));
-  g.appendChild(el('<p class="hint">' + esc(t('alertNote')) + '</p>'));
+  else if (Notification.permission === 'denied') g.appendChild(el('<p class="hint">' + esc(np) + '</p>'));
   }
   if (P === 'muezzin') {
   // muezzin
-  group(t('muezzinT')); g.appendChild(el('<p class="hint">' + esc(t('mzNote')) + '</p>'));
+  group(t('muezzinT'));
   var mzList = MZ.map(function (id) { return [id, t('mz_' + id)]; });
   mzList.forEach(function (o) {
     var id = o[0], nm = o[1];
@@ -643,7 +640,7 @@ function buildSettings(focusId, page) {
   // about
   group(t('about')); g.classList.add('about');
   g.appendChild(el('<h4>' + esc(t('aboutBio')) + '</h4>'));
-  [t('aboutP1'), t('aboutP2'), t('aboutP3')].forEach(function (x) { g.appendChild(el('<p>' + esc(x) + '</p>')); });
+  [t('aboutP1')].forEach(function (x) { g.appendChild(el('<p>' + esc(x) + '</p>')); });
   g.appendChild(el('<h4>' + esc(t('devH')) + '</h4>')); g.appendChild(el('<p>' + esc(t('devName')) + '</p>'));
   g.appendChild(el('<h4>' + esc(t('accH')) + '</h4>'));
   g.appendChild(el('<p><a href="https://t.me/Dr_Mohammad_Kamal" target="_blank" rel="noopener">' + esc(t('telegram')) + '</a></p>'));
@@ -659,8 +656,6 @@ function rebuildLocStatus() { var e = $('#locStatus'); if (e) e.textContent = gp
 document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button'); if (b && !b.closest('#tabs') && !b.closest('#settingsBody') && !b.closest('.step')) { unlock(); if (b.id !== 'qStart' && b.id !== 'prevDay' && b.id !== 'nextDay') tap(); } }, true);
 document.addEventListener('touchstart', unlock, { once: true, passive: true });
 $('#alertStop').addEventListener('click', stopAudio);
-$('#prevDay').addEventListener('click', function () { unlock(); goDay(dayOffset - 1, true); });
-$('#nextDay').addEventListener('click', function () { unlock(); goDay(dayOffset + 1, true); });
 $('#todayBtn').addEventListener('click', function () { goDay(0, true); announce(t('today')); });
 $('#cityBtn').addEventListener('click', function () { showTab('settings'); setTimeout(function () { var f = $('#s-locmode'); if (f) f.focus(); }, 50); });
 $('#skip').addEventListener('click', function (e) { e.preventDefault(); $('#main').focus(); });
