@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VERSION = '8';
+var VERSION = '9';
 var $ = function (s) { return document.querySelector(s); };
 var PN = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
@@ -101,7 +101,7 @@ ar: {
  qNoSensor: 'لا يوجد حساس بوصلة في هذا الجهاز أو المتصفح، أو لم يتم السماح له.', qDenied: 'لم يتم السماح باستخدام حساس الاتجاه. فعّله من إعدادات الجهاز.',
  qAligned: 'أنت باتجاه القبلة', qRight: 'لفّ يمينا {0} درجة', qLeft: 'لفّ يسارا {0} درجة', qWaiting: 'جاري قراءة الاتجاه…', qOff: 'البوصلة متوقفة',
  qs: 'القبلة', alignSound: 'صوت عند الوصول لاتجاه القبلة', as2_takbeer: 'تكبير', as2_adhan: 'أذان قصير', as2_chime: 'نغمة هادئة', as2_none: 'بدون صوت',
- vibrate: 'اهتزاز عند الوصول', guide: 'نقرات توجيه صوتية أثناء الدوران',
+ compAdj: 'تصحيح البوصلة (درجات)', vibrate: 'اهتزاز عند الوصول', guide: 'نقرات توجيه صوتية أثناء الدوران',
  sounds: 'أصوات التطبيق', sfx: 'أصوات الأزرار والتنقل', volume: 'مستوى الصوت', tapSound: 'نغمة الأزرار', ts_soft: 'ناعمة', ts_drop: 'قطرة', ts_bell: 'جرس خفيف', preview: 'تجربة',
  about: 'عن التطبيق', aboutP1: 'مواقيت: مواقيت الصلاة واتجاه القبلة. تُحسب كل المواقيت داخل جهازك بدون إنترنت وبدون أي مفاتيح.',
  aboutP2: 'كيف تستخدمه: في تبويب المواقيت اسحب في أي مكان لتغيير اليوم. من الإعدادات اختر طريقة الحساب، أو اضبط الفجر والشروق والمغرب والعشاء يدويا، وعدّل الدقائق لكل صلاة.',
@@ -146,7 +146,7 @@ en: {
  qNoSensor: 'No compass sensor in this device or browser, or access was not allowed.', qDenied: 'Motion sensor access was not allowed. Enable it in device settings.',
  qAligned: 'You are facing the Qibla', qRight: 'Turn right {0} degrees', qLeft: 'Turn left {0} degrees', qWaiting: 'Reading direction…', qOff: 'Compass is off',
  qs: 'Qibla', alignSound: 'Sound when facing the Qibla', as2_takbeer: 'Takbeer', as2_adhan: 'Short adhan', as2_chime: 'Soft tone', as2_none: 'Silent',
- vibrate: 'Vibrate when facing the Qibla', guide: 'Audio ticks while turning',
+ compAdj: 'Compass correction (degrees)', vibrate: 'Vibrate when facing the Qibla', guide: 'Audio ticks while turning',
  sounds: 'App sounds', sfx: 'Button and navigation sounds', volume: 'Volume', tapSound: 'Button tone', ts_soft: 'Soft', ts_drop: 'Drop', ts_bell: 'Light bell', preview: 'Preview',
  about: 'About', aboutP1: 'Mawaqit: prayer times and Qibla direction. All times are calculated on your device with no internet and no keys.',
  aboutP2: 'How to use: on the Prayer times tab swipe anywhere to change the day. In Settings pick a calculation method, or set Fajr, Shurooq, Maghrib and Isha by hand, and adjust minutes for each prayer.',
@@ -170,7 +170,7 @@ var DEF = {
   hour12: true, hijriAdj: 0,
   alertsOn: true, alertSound: 'adhan', alertFor: { fajr: true, sunrise: false, dhuhr: true, asr: true, maghrib: true, isha: true },
   muezzin: 'afasy', muezzinFajr: 'same', alignSound: 'takbeer', vibrate: true, guide: true,
-  sfx: true, vol: 0.6, tapSound: 'soft'
+  compassAdj: 0, sfx: true, vol: 0.6, tapSound: 'soft'
 };
 var S = load();
 function load() {
@@ -457,7 +457,7 @@ function qInit() {
 }
 function qStart() {
   unlock(); var go = function () {
-    Q.on = true; Q.h = null; Q.smooth = null; Q.armed = true; Q.gotSensor = false; Q.alignedSince = 0;
+    Q.on = true; Q.h = null; Q.smooth = null; Q.isAl = false; Q.jump = 0; Q.armed = true; Q.gotSensor = false; Q.alignedSince = 0;
     Q.handler = function (e) {
       var h = null;
       if (typeof e.webkitCompassHeading === 'number' && !isNaN(e.webkitCompassHeading)) h = e.webkitCompassHeading;
@@ -481,17 +481,30 @@ function qStop(silent) {
 }
 function diffTo() { return ((Q.bearing - Q.smooth + 540) % 360) - 180; }
 function qHeading(h) {
-  if (Q.smooth == null) Q.smooth = h; else { var d = ((h - Q.smooth + 540) % 360) - 180; Q.smooth = PT.fix(Q.smooth + d * 0.4, 360); }
-  $('#dial').style.transform = 'rotate(' + (-Q.smooth) + 'deg)';
-  var df = diffTo(), ad = Math.abs(df), now = Date.now(), aligned = ad <= 4;
+  h = PT.fix(h + (+S.compassAdj || 0), 360);
+  if (Q.smooth == null) { Q.smooth = h; Q.disp = h; Q.buf = []; }
+  else {
+    // circular adaptive low-pass: calm when still, quick when turning
+    var d = ((h - Q.smooth + 540) % 360) - 180, ad0 = Math.abs(d);
+    if (ad0 > 60) { Q.jump = (Q.jump || 0) + 1; if (Q.jump < 3) return; } else Q.jump = 0;   // ignore single wild spikes
+    var al = Math.max(0.1, Math.min(0.55, 0.1 + ad0 / 70));
+    Q.smooth = PT.fix(Q.smooth + d * al, 360);
+  }
+  // continuous (unwrapped) display angle so the dial never spins the long way round
+  var dd = ((Q.smooth - Q.disp) % 360 + 540) % 360 - 180; Q.disp += dd;
+  $('#dial').style.transform = 'rotate(' + (-Q.disp).toFixed(1) + 'deg)';
+  var df = diffTo(), ad = Math.abs(df), now = Date.now();
+  var aligned = Q.isAl ? ad <= 6 : ad <= 3;   // hysteresis: enter within 3 degrees, leave beyond 6
+  Q.isAl = aligned;
   var cp = $('#compass'), qs = $('#qStatus');
   cp.classList.toggle('ok', aligned); qs.classList.toggle('ok', aligned);
-  qs.textContent = aligned ? t('qAligned') : (df > 0 ? t('qRight', nd(Math.round(ad))) : t('qLeft', nd(Math.round(ad))));
+  var txt = aligned ? t('qAligned') : (df > 0 ? t('qRight', nd(Math.round(ad))) : t('qLeft', nd(Math.round(ad))));
+  if (txt !== qs.textContent) qs.textContent = txt;
   if (aligned) {
     if (!Q.alignedSince) Q.alignedSince = now;
-    if (Q.armed && now - Q.alignedSince > 500) { Q.armed = false; alignFire(); }
+    if (Q.armed && now - Q.alignedSince > 400) { Q.armed = false; alignFire(); }
   } else {
-    Q.alignedSince = 0; if (ad > 12) Q.armed = true;
+    Q.alignedSince = 0; if (ad > 15) Q.armed = true;
     if (ad > 25 && playing) stopAudio();
     if (now - Q.lastSpokeT > 2500 && Math.abs(ad - Math.abs(Q.lastSpoken)) >= 6) { Q.lastSpoken = df; Q.lastSpokeT = now; announce(qs.textContent); }
   }
@@ -618,6 +631,7 @@ function buildSettings(focusId, page) {
   group(t('qs'));
   select('s-align', t('alignSound'), [['takbeer', t('as2_takbeer')], ['adhan', t('as2_adhan')], ['chime', t('as2_chime')], ['none', t('as2_none')]], S.alignSound, function (v) { S.alignSound = v; save(); });
   button('s-atest2', t('test'), function () { alignFire(); });
+  stepper('s-cadj', t('compAdj'), +S.compassAdj || 0, -30, 30, 1, function (v) { return nd((v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v)); }, function (v) { S.compassAdj = v; save(); });
   toggle('s-vib', t('vibrate'), S.vibrate, function (v) { S.vibrate = v; save(); if (v) hap([150]); });
   toggle('s-guide', t('guide'), S.guide, function (v) { S.guide = v; save(); });
   }
