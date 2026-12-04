@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VERSION = '11';
+var VERSION = '12';
 var $ = function (s) { return document.querySelector(s); };
 var PN = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
@@ -73,7 +73,7 @@ var I = {
 ar: {
  app: 'مواقيت', skip: 'تخطّي إلى المحتوى', t_times: 'المواقيت', t_qibla: 'القبلة', t_settings: 'الإعدادات',
  fajr: 'الفجر', sunrise: 'الشروق', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء', jumuah: 'الجمعة',
- current: 'الحالية', next: 'القادمة', nextPrayer: 'الصلاة القادمة: {0} الساعة {1}', remain: 'باقي {0} على {1}',
+ current: 'الحالية', next: 'القادمة', nextPrayer: 'الصلاة القادمة: {0} الساعة {1}', remain: 'باقي {0}',
  elNow: 'حان وقت الأذان الآن', el1: 'مضى على الأذان دقيقة', el2: 'مضى على الأذان دقيقتان', elN: 'مضى على الأذان {0} دقائق', elM: 'مضى على الأذان {0} دقيقة', elLbl: 'أذان {0} الساعة {1}',
  h: 'ساعة', mnt: 'دقيقة', sec: 'ثانية', and: 'و',
  today: 'اليوم', tomorrow: 'غدا', yesterday: 'أمس', backToday: 'العودة إلى اليوم',
@@ -119,7 +119,7 @@ ar: {
 en: {
  app: 'Mawaqit', skip: 'Skip to content', t_times: 'Prayer times', t_qibla: 'Qibla', t_settings: 'Settings',
  fajr: 'Fajr', sunrise: 'Shurooq (sunrise)', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha', jumuah: 'Jumu\u02bfah',
- current: 'Current', next: 'Next', nextPrayer: 'Next: {0} at {1}', remain: '{0} until {1}',
+ current: 'Current', next: 'Next', nextPrayer: 'Next: {0} at {1}', remain: '{0} remaining',
  elNow: 'Adhan time now', el1: 'Adhan was 1 minute ago', el2: 'Adhan was 2 minutes ago', elN: 'Adhan was {0} minutes ago', elM: 'Adhan was {0} minutes ago', elLbl: '{0} adhan at {1}',
  h: 'hours', mnt: 'minutes', sec: 'seconds', and: 'and',
  today: 'Today', tomorrow: 'Tomorrow', yesterday: 'Yesterday', backToday: 'Back to today',
@@ -410,8 +410,8 @@ function tick() {
       var txt = mins === 0 ? t('elNow') : mins === 1 ? t('el1') : mins === 2 ? t('el2') : mins <= 10 ? t('elN', nd(mins)) : t('elM', nd(mins));
       var cn = pName(st.cur.k, st.cur.r.y, st.cur.r.m, st.cur.r.d);
       $('#countVis').textContent = txt; $('#countVis').classList.add('elapsed');
-      $('#countSr').textContent = txt + ': ' + cn;
-      $('#nextLabel').textContent = t('elLbl', cn, fmtTime(st.cur.ms, st.cur.r.tz));
+      var lbl = t('elLbl', cn, fmtTime(st.cur.ms, st.cur.r.tz));
+      $('#nextLabel').textContent = lbl; $('#countSr').textContent = txt + '. ' + lbl;
       var ck = st.cur.k + st.cur.ms; if (ck !== lastCur) { lastCur = ck; renderSlides(false); }
     }
   } else if (st.next) {
@@ -422,8 +422,8 @@ function tick() {
     if (key !== lastSrMin) {
       lastSrMin = key; var parts = []; if (h) parts.push(nd(h) + ' ' + t('h')); if (m || !h) parts.push(nd(m) + ' ' + t('mnt'));
       var nm = pName(st.next.k, st.next.r.y, st.next.r.m, st.next.r.d);
-      $('#countSr').textContent = t('remain', parts.join(' ' + t('and') + ' '), nm);
-      $('#nextLabel').textContent = t('nextPrayer', nm, fmtTime(st.next.ms, st.next.r.tz));
+      var lbl2 = t('nextPrayer', nm, fmtTime(st.next.ms, st.next.r.tz));
+      $('#nextLabel').textContent = lbl2; $('#countSr').textContent = lbl2 + '. ' + t('remain', parts.join(' ' + t('and') + ' '));
       // refresh highlight when the current prayer changed
       var curKey = st.cur ? st.cur.k + st.cur.ms : ''; if (curKey !== lastCur) { lastCur = curKey; renderSlides(false); }
     }
