@@ -85,3 +85,4 @@ input[type=radio]{-webkit-appearance:none;appearance:none;width:26px;height:26px
 input[type=radio]:checked{border-color:var(--pri);background:radial-gradient(circle,var(--pri) 0 48%,transparent 52%)}
 input[type=radio]:focus-visible,input[type=checkbox]:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
 .dial,.kaaba{will-change:transform}
+.count.elapsed{font-size:1.7rem;letter-spacing:0;line-height:1.35;padding:0 12px}

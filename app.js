@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VERSION = '10';
+var VERSION = '11';
 var $ = function (s) { return document.querySelector(s); };
 var PN = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
@@ -74,6 +74,7 @@ ar: {
  app: 'مواقيت', skip: 'تخطّي إلى المحتوى', t_times: 'المواقيت', t_qibla: 'القبلة', t_settings: 'الإعدادات',
  fajr: 'الفجر', sunrise: 'الشروق', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء', jumuah: 'الجمعة',
  current: 'الحالية', next: 'القادمة', nextPrayer: 'الصلاة القادمة: {0} الساعة {1}', remain: 'باقي {0} على {1}',
+ elNow: 'حان وقت الأذان الآن', el1: 'مضى على الأذان دقيقة', el2: 'مضى على الأذان دقيقتان', elN: 'مضى على الأذان {0} دقائق', elM: 'مضى على الأذان {0} دقيقة', elLbl: 'أذان {0} الساعة {1}',
  h: 'ساعة', mnt: 'دقيقة', sec: 'ثانية', and: 'و',
  today: 'اليوم', tomorrow: 'غدا', yesterday: 'أمس', backToday: 'العودة إلى اليوم',
  prevDay: 'اليوم السابق', nextDay: 'اليوم التالي',
@@ -119,6 +120,7 @@ en: {
  app: 'Mawaqit', skip: 'Skip to content', t_times: 'Prayer times', t_qibla: 'Qibla', t_settings: 'Settings',
  fajr: 'Fajr', sunrise: 'Shurooq (sunrise)', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha', jumuah: 'Jumu\u02bfah',
  current: 'Current', next: 'Next', nextPrayer: 'Next: {0} at {1}', remain: '{0} until {1}',
+ elNow: 'Adhan time now', el1: 'Adhan was 1 minute ago', el2: 'Adhan was 2 minutes ago', elN: 'Adhan was {0} minutes ago', elM: 'Adhan was {0} minutes ago', elLbl: '{0} adhan at {1}',
  h: 'hours', mnt: 'minutes', sec: 'seconds', and: 'and',
  today: 'Today', tomorrow: 'Tomorrow', yesterday: 'Yesterday', backToday: 'Back to today',
  prevDay: 'Previous day', nextDay: 'Next day',
@@ -255,7 +257,10 @@ function dayTimes(off, loc) {
   if (cache[key]) return cache[key];
   var tp = tzParts(Date.now(), loc.tz), u = new Date(Date.UTC(tp.y, tp.m - 1, tp.d + off));
   var y = u.getUTCFullYear(), m = u.getUTCMonth() + 1, d = u.getUTCDate();
-  var raw = PT.compute(y, m, d, loc.lat, loc.lon, params(y, m, d)), out = {};
+  var clat = loc.lat, clon = loc.lon;
+  // Kuwait's official (Awqaf) timetable is one table for the whole country, computed for Kuwait City
+  if (S.method === 'kuwait' && clat > 28.5 && clat < 30.2 && clon > 46.4 && clon < 48.6) { clat = 29.3759; clon = 47.9774; }
+  var raw = PT.compute(y, m, d, clat, clon, params(y, m, d)), out = {};
   PN.forEach(function (k) { out[k] = isNaN(raw[k]) ? NaN : raw[k] + (+S.offsets[k] || 0) * 60000; });
   var r = { y: y, m: m, d: d, t: out, tz: loc.tz }; cache[key] = r; return r;
 }
@@ -397,7 +402,20 @@ var lastSrMin = -1;
 function tick() {
   if (document.hidden) return;
   var now = Date.now(), st = state(now);
-  if (st.next) {
+  var el = st.cur && st.cur.k !== 'sunrise' ? now - st.cur.ms : -1;
+  if (el >= 0 && el < 15 * 60000) {
+    var mins = Math.floor(el / 60000), ekey = 'e' + mins;
+    if (ekey !== lastSrMin) {
+      lastSrMin = ekey;
+      var txt = mins === 0 ? t('elNow') : mins === 1 ? t('el1') : mins === 2 ? t('el2') : mins <= 10 ? t('elN', nd(mins)) : t('elM', nd(mins));
+      var cn = pName(st.cur.k, st.cur.r.y, st.cur.r.m, st.cur.r.d);
+      $('#countVis').textContent = txt; $('#countVis').classList.add('elapsed');
+      $('#countSr').textContent = txt + ': ' + cn;
+      $('#nextLabel').textContent = t('elLbl', cn, fmtTime(st.cur.ms, st.cur.r.tz));
+      var ck = st.cur.k + st.cur.ms; if (ck !== lastCur) { lastCur = ck; renderSlides(false); }
+    }
+  } else if (st.next) {
+    $('#countVis').classList.remove('elapsed');
     var s = Math.max(0, Math.floor((st.next.ms - now) / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sc = s % 60;
     $('#countVis').textContent = nd(h + ':' + (m < 10 ? '0' : '') + m + ':' + (sc < 10 ? '0' : '') + sc);
     var key = Math.floor(s / 60);
