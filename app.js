@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VERSION = '12';
+var VERSION = '13';
 var $ = function (s) { return document.querySelector(s); };
 var PN = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
@@ -411,7 +411,7 @@ function tick() {
       var cn = pName(st.cur.k, st.cur.r.y, st.cur.r.m, st.cur.r.d);
       $('#countVis').textContent = txt; $('#countVis').classList.add('elapsed');
       var lbl = t('elLbl', cn, fmtTime(st.cur.ms, st.cur.r.tz));
-      $('#nextLabel').textContent = lbl; $('#countSr').textContent = txt + '. ' + lbl;
+      $('#nextLabel').textContent = lbl; $('#heroInfo').setAttribute('aria-label', txt + '. ' + lbl);
       var ck = st.cur.k + st.cur.ms; if (ck !== lastCur) { lastCur = ck; renderSlides(false); }
     }
   } else if (st.next) {
@@ -423,7 +423,7 @@ function tick() {
       lastSrMin = key; var parts = []; if (h) parts.push(nd(h) + ' ' + t('h')); if (m || !h) parts.push(nd(m) + ' ' + t('mnt'));
       var nm = pName(st.next.k, st.next.r.y, st.next.r.m, st.next.r.d);
       var lbl2 = t('nextPrayer', nm, fmtTime(st.next.ms, st.next.r.tz));
-      $('#nextLabel').textContent = lbl2; $('#countSr').textContent = lbl2 + '. ' + t('remain', parts.join(' ' + t('and') + ' '));
+      $('#nextLabel').textContent = lbl2; $('#heroInfo').setAttribute('aria-label', lbl2 + '. ' + t('remain', parts.join(' ' + t('and') + ' ')));
       // refresh highlight when the current prayer changed
       var curKey = st.cur ? st.cur.k + st.cur.ms : ''; if (curKey !== lastCur) { lastCur = curKey; renderSlides(false); }
     }
