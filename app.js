@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VERSION = '13';
+var VERSION = '14';
 var $ = function (s) { return document.querySelector(s); };
 var PN = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
@@ -96,7 +96,7 @@ ar: {
  as_adhan: 'أذان كامل', as_short: 'أذان قصير (أربع تكبيرات)', as_takbeer: 'تكبير فقط', as_beep: 'نغمة هادئة', as_none: 'بدون صوت',
  alertsWhich: 'الصلوات التي ينبّه لها', notifPerm: 'السماح بإشعارات النظام', notifGranted: 'إشعارات النظام مسموحة', notifDenied: 'إشعارات النظام ممنوعة من إعدادات الجهاز', notifUnsupported: 'الجهاز لا يدعم الإشعارات هنا',
  test: 'جرّب الصوت', alertNote: 'تنبيه الأذان يعمل ما دام التطبيق مفتوحا أو شغّالا في الخلفية. آيفون لا يسمح لتطبيقات الويب بالعمل والشاشة مقفلة.',
- stopAdhan: 'إيقاف الأذان', timeFor: 'حان الآن موعد صلاة {0}', timeForSun: 'حان الآن موعد {0}',
+ stopAdhan: 'إيقاف الأذان', nTest: 'اختبار التنبيه (يرن بعد دقيقة)', nTestSet: 'سيرن التنبيه بعد دقيقة، يمكنك إغلاق التطبيق وقفل الشاشة', nNotif: 'السماح بالإشعارات', nBatt: 'السماح للتطبيق بالعمل في الخلفية (البطارية)', nWarn: 'تنبيه: لكي يرن الأذان والتطبيق مغلق: {0}', nNo1: 'الإشعارات متوقفة', nNo2: 'البطارية تقيّد التطبيق', timeFor: 'حان الآن موعد صلاة {0}', timeForSun: 'حان الآن موعد {0}',
  qibla: 'القبلة', qiblaDir: 'اتجاه القبلة من موقعك: {0} درجة من الشمال. المسافة إلى الكعبة {1} كم.',
  qStart: 'تشغيل البوصلة', qStop: 'إيقاف البوصلة', qHint: 'أمسك الجهاز مستويا وأبعده عن المعادن والمغناطيس. عند التوجه الصحيح يهتز الجهاز ويصدر الصوت الذي اخترته. أثناء الدوران تسمع نقرات: كلما قرب الاتجاه أسرع صوتها، والنقر في الأذن اليمنى معناه لف يمينا.',
  qNoSensor: 'لا يوجد حساس بوصلة في هذا الجهاز أو المتصفح، أو لم يتم السماح له.', qDenied: 'لم يتم السماح باستخدام حساس الاتجاه. فعّله من إعدادات الجهاز.',
@@ -142,7 +142,7 @@ en: {
  as_adhan: 'Full adhan', as_short: 'Short adhan (4 takbeers)', as_takbeer: 'Takbeer only', as_beep: 'Soft tone', as_none: 'Silent',
  alertsWhich: 'Prayers to alert for', notifPerm: 'Allow system notifications', notifGranted: 'System notifications allowed', notifDenied: 'System notifications are blocked in device settings', notifUnsupported: 'Notifications are not supported here',
  test: 'Test sound', alertNote: 'Adhan alerts work while the app is open or running in the background. iPhone does not let web apps run while the screen is locked.',
- stopAdhan: 'Stop adhan', timeFor: 'It is time for {0}', timeForSun: 'It is time for {0}',
+ stopAdhan: 'Stop adhan', nTest: 'Test alert (rings in 1 minute)', nTestSet: 'The alert will ring in one minute. You can close the app and lock the screen.', nNotif: 'Allow notifications', nBatt: 'Let the app run in the background (battery)', nWarn: 'To hear the adhan while the app is closed: {0}', nNo1: 'notifications are off', nNo2: 'battery restricts the app', timeFor: 'It is time for {0}', timeForSun: 'It is time for {0}',
  qibla: 'Qibla', qiblaDir: 'Qibla from your location: {0} degrees from north. Distance to the Kaaba {1} km.',
  qStart: 'Start compass', qStop: 'Stop compass', qHint: 'Hold the device flat and away from metal and magnets. When you face the right direction the device vibrates and plays your chosen sound. While turning you hear ticks: the closer, the faster. A tick in your right ear means turn right.',
  qNoSensor: 'No compass sensor in this device or browser, or access was not allowed.', qDenied: 'Motion sensor access was not allowed. Enable it in device settings.',
@@ -181,7 +181,29 @@ function load() {
   return merge(JSON.parse(JSON.stringify(DEF)), s);
 }
 function merge(a, b) { for (var k in b) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else a[k] = b[k]; } return a; }
-function save() { try { localStorage.setItem('mq.settings', JSON.stringify(S)); } catch (e) {} }
+function save() { try { localStorage.setItem('mq.settings', JSON.stringify(S)); } catch (e) {} nativeSync(); }
+/* Android app bridge: real alarms scheduled by the app (works when closed) */
+var NA = window.MQA || null, syncT = null, NATIVE_MZ = ['afasy', 'afasy_fajr', 'abdulbasit', 'abdulbasit_fajr', 'haram', 'haram_fajr', 'madani', 'madani_fajr'];
+function nativeSound(k) {
+  var snd = S.alertSound;
+  if (snd === 'adhan') { if (k === 'sunrise') return 'adhan_short'; var f = mzFile(k).replace('m/', ''); return NATIVE_MZ.indexOf(f) >= 0 ? f : (k === 'fajr' ? 'afasy_fajr' : 'afasy'); }
+  if (snd === 'short') return 'adhan_short'; if (snd === 'takbeer') return 'takbeer'; if (snd === 'beep') return 'beep'; return 'none';
+}
+function nativeSync() { if (!NA) return; clearTimeout(syncT); syncT = setTimeout(doSync, 500); }
+function doSync() {
+  try {
+    var list = [], loc = getLoc(), now = Date.now();
+    if (S.alertsOn) for (var o = 0; o < 30; o++) {
+      var r = dayTimes(o, loc);
+      PN.forEach(function (k) {
+        var ms = r.t[k]; if (isNaN(ms) || ms <= now || !S.alertFor[k]) return;
+        var nm = pName(k, r.y, r.m, r.d);
+        list.push({ ms: ms, t: t('app'), b: k === 'sunrise' ? t('timeForSun', nm) : t('timeFor', nm), s: nativeSound(k) });
+      });
+    }
+    NA.schedule(JSON.stringify(list));
+  } catch (e) {}
+}
 
 function L() { if (S.lang === 'ar' || S.lang === 'en') return S.lang; var n = (navigator.language || 'ar').toLowerCase(); return n.indexOf('en') === 0 ? 'en' : 'ar'; }
 function t(k) { var s = I[L()][k]; if (s == null) s = I.ar[k] || k; for (var i = 1; i < arguments.length; i++) s = s.replace('{' + (i - 1) + '}', arguments[i]); return s; }
@@ -396,7 +418,7 @@ function renderHero() {
   }
   lastSrMin = -1; tick();
 }
-function renderAll() { renderStatic(); renderSlides(false); renderHero(); }
+function renderAll() { renderStatic(); renderSlides(false); renderHero(); nativeSync(); }
 
 var lastSrMin = -1;
 function tick() {
@@ -438,6 +460,7 @@ function checkAlert(now, st) {
   if (!S.alertFor[c.k]) return; fireAlert(c.k, c.r);
 }
 function fireAlert(k, r) {
+  if (NA && r) return;
   var nm = pName(k, r && r.y, r && r.m, r && r.d), msg = k === 'sunrise' ? t('timeForSun', nm) : t('timeFor', nm);
   $('#alertText').textContent = msg; $('#alert').hidden = false;
   var snd = S.alertSound;
@@ -623,10 +646,15 @@ function buildSettings(focusId, page) {
   toggle('s-alerts', t('alertsOn'), S.alertsOn, function (v) { S.alertsOn = v; save(); });
   select('s-asnd', t('alertSound'), [['adhan', t('as_adhan')], ['short', t('as_short')], ['takbeer', t('as_takbeer')], ['beep', t('as_beep')], ['none', t('as_none')]], S.alertSound, function (v) { S.alertSound = v; save(); });
   PN.forEach(function (k) { toggle('s-af-' + k, t('alertsWhich') + ': ' + t(k), S.alertFor[k], function (v) { S.alertFor[k] = v; save(); }); });
-  button('s-atest', t('test'), function () { fireAlert('fajr', null); });
+  if (NA) {
+    button('s-atest', t('nTest'), function () { try { NA.testAlarm(nativeSound('dhuhr'), t('app'), t('timeFor', t('dhuhr'))); } catch (e) {} announce(t('nTestSet')); });
+    button('s-nnotif', t('nNotif'), function () { NA.openSettings('notif'); });
+    button('s-nbatt', t('nBatt'), function () { NA.openSettings('battery'); });
+    try { var ns = JSON.parse(NA.status()), bad = []; if (!ns.notif) bad.push(t('nNo1')); if (!ns.battery) bad.push(t('nNo2')); if (bad.length) g.appendChild(el('<p class="hint" role="status">' + esc(t('nWarn', bad.join('، '))) + '</p>')); } catch (e) {}
+  } else button('s-atest', t('test'), function () { fireAlert('fajr', null); });
   var np = ('Notification' in window) ? (Notification.permission === 'granted' ? t('notifGranted') : Notification.permission === 'denied' ? t('notifDenied') : '') : t('notifUnsupported');
-  if ('Notification' in window && Notification.permission === 'default') button('s-notif', t('notifPerm'), function () { Notification.requestPermission().then(function () { buildSettings('s-notif'); }); });
-  else if (Notification.permission === 'denied') g.appendChild(el('<p class="hint">' + esc(np) + '</p>'));
+  if (!NA && 'Notification' in window && Notification.permission === 'default') button('s-notif', t('notifPerm'), function () { Notification.requestPermission().then(function () { buildSettings('s-notif'); }); });
+  else if (!NA && Notification.permission === 'denied') g.appendChild(el('<p class="hint">' + esc(np) + '</p>'));
   }
   if (P === 'muezzin') {
   // muezzin
