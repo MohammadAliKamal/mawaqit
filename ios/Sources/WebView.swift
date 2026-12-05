@@ -11,6 +11,22 @@ struct ContentView: View {
 // WKWebView subclass that forwards the VoiceOver two-finger scrub (escape/Z)
 // gesture into the web app, so it can navigate back one level.
 final class MqWebView: WKWebView {
+    // VoiceOver three-finger swipe. The direction is the way the fingers moved;
+    // the page decides which day that means from the app language.
+    override func accessibilityScroll(_ direction: UIAccessibilityScrollDirection) -> Bool {
+        var d: String?
+        switch direction {
+        case .left: d = "left"
+        case .right: d = "right"
+        case .next: d = "next"
+        case .previous: d = "prev"
+        default: d = nil
+        }
+        guard let dir = d else { return false }
+        evaluateJavaScript("window.__mqSwipe ? window.__mqSwipe('\(dir)') : false") { _, _ in }
+        return true
+    }
+
     override func accessibilityPerformEscape() -> Bool {
         evaluateJavaScript("window.__mqBack ? window.__mqBack() : false") { _, _ in }
         return true

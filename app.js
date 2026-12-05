@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VERSION = '20';
+var VERSION = '21';
 var $ = function (s) { return document.querySelector(s); };
 var PN = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
@@ -572,6 +572,11 @@ function mqBack() {
   return false;
 }
 window.__mqBack = mqBack;
+window.__mqSwipe = function (dir) {
+  if ($('#p-times').hidden || !$('#p-prayer').hidden) return false;
+  var rtl = L() === 'ar', nx = dir === 'next' ? true : dir === 'prev' ? false : (rtl ? dir === 'right' : dir === 'left');
+  goDay(dayOffset + (nx ? 1 : -1), true); return true;
+};
 
 /* ---------- qibla ---------- */
 var Q = { on: false, h: null, smooth: null, handler: null, tickT: null, alignedSince: 0, armed: true, lastSpoken: -999, lastSpokeT: 0, gotSensor: false, noSensorT: null, bearing: 0 };
