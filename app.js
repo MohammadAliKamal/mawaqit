@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VERSION = '17';
+var VERSION = '18';
 var $ = function (s) { return document.querySelector(s); };
 var PN = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
@@ -413,7 +413,7 @@ function renderSlides(focusHead) {
       var sep = L() === 'ar' ? '، ' : ', ';
       var inner = '<span class="nm" aria-hidden="true">' + esc(pName(k, r.y, r.m, r.d)) + (isCur ? '<span class="tag">' + esc(t('current')) + '</span>' : isNext ? '<span class="tag2">' + esc(t('next')) + '</span>' : '') + '</span><span class="tm" aria-hidden="true">' + esc(fmtTime(r.t[k], r.tz)) + '</span>';
       var lbl = pName(k, r.y, r.m, r.d) + (isCur ? sep + t('current') : isNext ? sep + t('next') : '') + sep + fmtTime(r.t[k], r.tz);
-      if (k === 'sunrise') { html += '<li class="' + cls + '"' + (isCur ? ' aria-current="true"' : '') + '><span class="sr">' + esc(lbl) + '</span>' + inner + '</li>'; return; }
+      if (k === 'sunrise') { html += '<li class="' + cls + '"' + (isCur ? ' aria-current="true"' : '') + '><div class="srow" role="img" aria-label="' + esc(lbl) + '">' + inner + '</div></li>'; return; }
       html += '<li class="tap ' + cls + '"' + (isCur ? ' aria-current="true"' : '') + '><button type="button" class="pr" data-k="' + k + '" aria-label="' + esc(lbl) + '"' + (rel !== 0 ? ' tabindex="-1"' : '') + '>' + inner + '</button></li>';
     });
     html += '</ul></section>';

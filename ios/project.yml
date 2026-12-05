@@ -35,7 +35,7 @@ targets:
         CFBundleName: Mawaqit
         CFBundleDisplayName: مواقيت الصلاة Q8
         CFBundleShortVersionString: "1.0"
-        CFBundleVersion: "3"
+        CFBundleVersion: "4"
         CFBundleDevelopmentRegion: ar
         NSMotionUsageDescription: يُستخدم حساس الحركة لبوصلة القبلة فقط
         CFBundleLocalizations:
