@@ -10,6 +10,17 @@ enum Notify {
     struct Alarm: Codable {
         let ms: Double
         let t: String
+import UIKit
+import UserNotifications
+import WebKit
+
+/// Native alarm scheduling for the web app. Mirrors the Android bridge:
+/// the page posts {cmd: "schedule", json: "[{ms,t,b,s}]"} and the app
+/// registers real local notifications so the adhan rings while closed.
+enum Notify {
+    struct Alarm: Codable {
+        let ms: Double
+        let t: String
         let b: String
         let s: String
     }
@@ -107,7 +118,7 @@ enum Notify {
             return UNNotificationSound(named: UNNotificationSoundName("\(key).caf"))
         }
         if Bundle.main.path(forResource: "afasy", ofType: "caf") != nil {
-            return UNNotificationSound(named: "afasy.caf")
+            return UNNotificationSound(named: UNNotificationSoundName("afasy.caf"))
         }
         return .default
     }
