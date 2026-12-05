@@ -68,7 +68,7 @@ platform :ios do
       File.binwrite(p12_path, Base64.decode64(ENV["CERT_P12_B64"]))
       import_certificate(
         certificate_path: p12_path,
-        certificate_password: ENV["CERT_PASSWORD"],
+        certificate_password: ENV["CERT_PASSWORD"].to_s,
         keychain_name: keychain_name,
         keychain_password: keychain_password
       )
