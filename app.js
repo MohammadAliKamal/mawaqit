@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VERSION = '15';
+var VERSION = '16';
 var $ = function (s) { return document.querySelector(s); };
 var PN = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
@@ -100,6 +100,7 @@ ar: {
  qibla: 'القبلة', qiblaDir: 'اتجاه القبلة من موقعك: {0} درجة من الشمال. المسافة إلى الكعبة {1} كم.',
  qStart: 'تشغيل البوصلة', qStop: 'إيقاف البوصلة', qHint: 'أمسك الجهاز مستويا وأبعده عن المعادن والمغناطيس. عند التوجه الصحيح يهتز الجهاز ويصدر الصوت الذي اخترته. أثناء الدوران تسمع نقرات: كلما قرب الاتجاه أسرع صوتها، والنقر في الأذن اليمنى معناه لف يمينا.',
  qNoSensor: 'لا يوجد حساس بوصلة في هذا الجهاز أو المتصفح، أو لم يتم السماح له.', qDenied: 'لم يتم السماح باستخدام حساس الاتجاه. فعّله من إعدادات الجهاز.',
+ selected: 'تم الاختيار', mzPerPrayerT: 'مؤذن {0}', mzDefault: 'المؤذن العام (الافتراضي)', mzRowHint: 'لاختيار مؤذن لصلاة معينة، افتح الصلاة من صفحة المواقيت.', backTimes: 'رجوع إلى المواقيت', mzTapHint: 'اضغط لاختيار مؤذن هذه الصلاة',
  qAligned: 'أنت باتجاه القبلة', qRight: 'لفّ يمينا {0} درجة', qLeft: 'لفّ يسارا {0} درجة', qWaiting: 'جاري قراءة الاتجاه…', qOff: 'البوصلة متوقفة',
  qs: 'القبلة', alignSound: 'صوت عند الوصول لاتجاه القبلة', as2_takbeer: 'تكبير', as2_adhan: 'أذان قصير', as2_chime: 'نغمة هادئة', as2_none: 'بدون صوت',
  compAdj: 'تصحيح البوصلة (درجات)', vibrate: 'اهتزاز عند الوصول', guide: 'نقرات توجيه صوتية أثناء الدوران',
@@ -109,7 +110,7 @@ ar: {
  aboutP3: 'التطبيق مصمم ليعمل مع قارئ الشاشة من أول عنصر، ويعرض الشيء نفسه نصا مكتوبا للمبصرين.',
  dev: 'المطوّر: محمد علي كمال', telegram: 'تيليجرام', github: 'جيت هب', version: 'الإصدار {0}',
  settingsT: 'الإعدادات', back: 'رجوع إلى قائمة الإعدادات', menuHint: 'اختر قسما لفتحه',
- muezzinT: 'صوت المؤذن', mzPick: 'اختر المؤذن', mzFajrL: 'مؤذن الفجر', mzSame: 'نفس المؤذن', mzPlay: 'استماع', mzStop: 'إيقاف الاستماع', mzNote: 'يُحمَّل صوت المؤذن عند أول استماع ثم يُحفظ في جهازك ويعمل بدون إنترنت. الاستماع هنا مقطع قصير فقط.',
+ muezzinT: 'صوت المؤذن', mzPick: 'اختر المؤذن', mzFajrL: 'مؤذن الفجر', mzSame: 'نفس المؤذن', mzPlay: 'تشغيل', mzStop: 'إيقاف', mzNote: 'يُحمَّل صوت المؤذن عند أول استماع ثم يُحفظ في جهازك ويعمل بدون إنترنت. الاستماع هنا مقطع قصير فقط.',
  aboutBio: 'نبذة', devH: 'المطوّر', devName: 'محمد علي كمال', accH: 'حساباتي', verH: 'الإصدار', credH: 'مصادر الأصوات',
  credP: 'تسجيلات الأذان مأخوذة من مجموعات منشورة علنيا على الإنترنت، وحقوقها لأصحابها ولمؤذنيها. تُستعمل هنا للتنبيه الشخصي فقط.',
  mz_afasy: 'مشاري العفاسي', mz_afasy_fajr: 'مشاري العفاسي (أذان الفجر)', mz_zahrani: 'منصور الزهراني', mz_qatami: 'ناصر القطامي', mz_filkawi: 'ياسر الفيلكاوي', mz_ali_mulla: 'علي ملا (أذان مكة)', mz_minshawi: 'محمد صديق المنشاوي',
@@ -146,6 +147,7 @@ en: {
  qibla: 'Qibla', qiblaDir: 'Qibla from your location: {0} degrees from north. Distance to the Kaaba {1} km.',
  qStart: 'Start compass', qStop: 'Stop compass', qHint: 'Hold the device flat and away from metal and magnets. When you face the right direction the device vibrates and plays your chosen sound. While turning you hear ticks: the closer, the faster. A tick in your right ear means turn right.',
  qNoSensor: 'No compass sensor in this device or browser, or access was not allowed.', qDenied: 'Motion sensor access was not allowed. Enable it in device settings.',
+ selected: 'Selected', mzPerPrayerT: 'Muezzin for {0}', mzDefault: 'General muezzin (default)', mzRowHint: 'To choose a muezzin for one prayer, open that prayer from the times page.', backTimes: 'Back to prayer times', mzTapHint: 'Activate to choose a muezzin for this prayer',
  qAligned: 'You are facing the Qibla', qRight: 'Turn right {0} degrees', qLeft: 'Turn left {0} degrees', qWaiting: 'Reading direction…', qOff: 'Compass is off',
  qs: 'Qibla', alignSound: 'Sound when facing the Qibla', as2_takbeer: 'Takbeer', as2_adhan: 'Short adhan', as2_chime: 'Soft tone', as2_none: 'Silent',
  compAdj: 'Compass correction (degrees)', vibrate: 'Vibrate when facing the Qibla', guide: 'Audio ticks while turning',
@@ -155,7 +157,7 @@ en: {
  aboutP3: 'Built to work with a screen reader from the first element, and shows the same things as written text for sighted users.',
  dev: 'Developer: Mohammad Ali Kamal', telegram: 'Telegram', github: 'GitHub', version: 'Version {0}',
  settingsT: 'Settings', back: 'Back to settings menu', menuHint: 'Choose a section to open it',
- muezzinT: 'Muezzin voice', mzPick: 'Choose the muezzin', mzFajrL: 'Fajr muezzin', mzSame: 'Same muezzin', mzPlay: 'Listen', mzStop: 'Stop listening', mzNote: 'A muezzin voice downloads the first time you listen, then is kept on your device and works offline. Listening here plays a short clip only.',
+ muezzinT: 'Muezzin voice', mzPick: 'Choose the muezzin', mzFajrL: 'Fajr muezzin', mzSame: 'Same muezzin', mzPlay: 'Play', mzStop: 'Stop', mzNote: 'A muezzin voice downloads the first time you listen, then is kept on your device and works offline. Listening here plays a short clip only.',
  aboutBio: 'About', devH: 'Developer', devName: 'Mohammad Ali Kamal', accH: 'My accounts', verH: 'Version', credH: 'Audio sources',
  credP: 'Adhan recordings come from publicly shared collections online. Rights belong to their owners and muezzins. Used here for personal alerts only.',
  mz_afasy: 'Mishary Alafasy', mz_afasy_fajr: 'Mishary Alafasy (Fajr adhan)', mz_zahrani: 'Mansour Al-Zahrani', mz_qatami: 'Nasser Al-Qatami', mz_filkawi: 'Yasser Al-Filkawi', mz_ali_mulla: 'Ali Mulla (Makkah adhan)', mz_minshawi: 'Mohamed Siddiq El-Minshawi',
@@ -171,7 +173,7 @@ var DEF = {
   locMode: 'auto', city: 'kuwait', lat: 29.3759, lon: 47.9774, place: '', lastLoc: null,
   hour12: true, hijriAdj: 0,
   alertsOn: true, alertSound: 'adhan', alertFor: { fajr: true, sunrise: false, dhuhr: true, asr: true, maghrib: true, isha: true },
-  muezzin: 'afasy', muezzinFajr: 'same', alignSound: 'takbeer', vibrate: true, guide: true,
+  muezzin: 'afasy', muezzinFajr: 'same', muezzinBy: { fajr: 'default', dhuhr: 'default', asr: 'default', maghrib: 'default', isha: 'default' }, alignSound: 'takbeer', vibrate: true, guide: true,
   compassAdj: 0, sfx: true, vol: 0.6, tapSound: 'soft'
 };
 var S = load();
@@ -197,7 +199,7 @@ else if (window.webkit && window.webkit.messageHandlers && window.webkit.message
 }
 function nativeSound(k) {
   var snd = S.alertSound;
-  if (snd === 'adhan') { if (k === 'sunrise') return 'adhan_short'; var f = mzFile(k).replace('m/', ''); return NATIVE_MZ.indexOf(f) >= 0 ? f : (k === 'fajr' ? 'afasy_fajr' : 'afasy'); }
+  if (snd === 'adhan') { if (k === 'sunrise') return 'adhan_short'; var f = mzForPrayer(k), NM = IOS ? MZ : NATIVE_MZ; return NM.indexOf(f) >= 0 ? f : (k === 'fajr' ? 'afasy_fajr' : 'afasy'); }
   if (snd === 'short') return 'adhan_short'; if (snd === 'takbeer') return 'takbeer'; if (snd === 'beep') return 'beep'; return 'none';
 }
 function nativeSync() { if (!NA) return; clearTimeout(syncT); syncT = setTimeout(doSync, 500); }
@@ -354,7 +356,13 @@ function unlock() {
 }
 function stopAudio() { clearTimeout(cutTimer); if (P) { try { P.pause(); } catch (e) {} } endPlay(); }
 var MZ = ['afasy', 'afasy_fajr', 'zahrani', 'qatami', 'filkawi', 'ali_mulla', 'minshawi', 'abdulbasit', 'abdulbasit_fajr', 'haram', 'haram_fajr', 'madani', 'madani_fajr'];
-function mzFile(k) { var id = (k === 'fajr' && S.muezzinFajr && S.muezzinFajr !== 'same') ? S.muezzinFajr : S.muezzin; if (MZ.indexOf(id) < 0) id = 'afasy'; return 'm/' + id; }
+function mzForPrayer(k) {
+  var id = S.muezzinBy && S.muezzinBy[k];
+  if (!id || id === 'default') id = (k === 'fajr' && S.muezzinFajr && S.muezzinFajr !== 'same') ? S.muezzinFajr : S.muezzin;
+  if (MZ.indexOf(id) < 0) id = 'afasy';
+  return id;
+}
+function mzFile(k) { return 'm/' + mzForPrayer(k); }
 function playFile(n, vol, maxSec, cb) {
   stopAudio(); var a = player(); ac();
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
@@ -400,7 +408,12 @@ function renderSlides(focusHead) {
     PN.forEach(function (k) {
       var isCur = off === 0 && st.cur && st.cur.k === k && st.cur.r.y === r.y && st.cur.r.d === r.d;
       var isNext = st.next && st.next.k === k && st.next.r.y === r.y && st.next.r.m === r.m && st.next.r.d === r.d;
-      html += '<li class="' + (isCur ? 'cur ' : '') + (isNext ? 'nx' : '') + '"' + (isCur ? ' aria-current="true"' : '') + '><span class="nm">' + esc(pName(k, r.y, r.m, r.d)) + (isCur ? '<span class="tag">' + esc(t('current')) + '</span>' : isNext ? '<span class="tag2">' + esc(t('next')) + '</span>' : '') + '</span><span class="tm">' + esc(fmtTime(r.t[k], r.tz)) + '</span></li>';
+      var cls = (isCur ? 'cur ' : '') + (isNext ? 'nx' : '');
+      var sep = L() === 'ar' ? '، ' : ', ';
+      var inner = '<span class="nm">' + esc(pName(k, r.y, r.m, r.d)) + (isCur ? '<span class="tag">' + esc(t('current')) + '</span>' : isNext ? '<span class="tag2">' + esc(t('next')) + '</span>' : '') + '</span><span class="tm">' + esc(fmtTime(r.t[k], r.tz)) + '</span>';
+      if (k === 'sunrise') { html += '<li class="' + cls + '"' + (isCur ? ' aria-current="true"' : '') + '>' + inner + '</li>'; return; }
+      var lbl = pName(k, r.y, r.m, r.d) + (isCur ? sep + t('current') : isNext ? sep + t('next') : '') + sep + fmtTime(r.t[k], r.tz) + '. ' + t('mzTapHint');
+      html += '<li class="tap ' + cls + '"' + (isCur ? ' aria-current="true"' : '') + '><button type="button" class="pr" data-k="' + k + '" aria-label="' + esc(lbl) + '"' + (rel !== 0 ? ' tabindex="-1"' : '') + '>' + inner + '</button></li>';
     });
     html += '</ul></section>';
   });
@@ -484,6 +497,7 @@ function fireAlert(k, r) {
 /* ---------- tabs ---------- */
 var TABS = ['times', 'qibla', 'settings'];
 function showTab(id, focusTab) {
+  $('#p-prayer').hidden = true; mzPrayer = null;
   TABS.forEach(function (n) { var sel = n === id; $('#t-' + n).setAttribute('aria-selected', sel); $('#t-' + n).tabIndex = sel ? 0 : -1; $('#p-' + n).hidden = !sel; });
   if (id !== 'qibla') qStop(true); else qInit();
   if (id === 'settings') buildSettings(); if (focusTab) $('#t-' + id).focus();
@@ -496,6 +510,66 @@ TABS.forEach(function (n, i) {
     var j = (i + d + 3) % 3; showTab(TABS[j], true);
   });
 });
+
+/* ---------- shared muezzin picker rows ---------- */
+function mzPickerRows(g, list, cur, onPick) {
+  list.forEach(function (o) {
+    var id = o[0], nm = o[1];
+    var r = el('<div class="row mzrow"><button type="button" class="btn opt mzs" role="radio" aria-checked="' + (cur === id) + '">' + esc(nm) + '</button>' + (id === 'default' ? '' : '<button type="button" class="btn mzp" aria-label="' + esc(t('mzPlay') + ': ' + nm) + '">' + esc(t('mzPlay')) + '</button>') + '</div>'); g.appendChild(r);
+    var sb = r.querySelector('.mzs');
+    sb.addEventListener('click', function () {
+      tap(); onPick(id);
+      [].forEach.call(g.querySelectorAll('.mzs'), function (x) { x.setAttribute('aria-checked', 'false'); });
+      sb.setAttribute('aria-checked', 'true');
+      announce(t('selected') + (L() === 'ar' ? '، ' : ', ') + nm);
+    });
+    var pb = r.querySelector('.mzp');
+    if (pb) pb.addEventListener('click', function () {
+      unlock();
+      var reset = function () { pb.dataset.on = ''; pb.textContent = t('mzPlay'); pb.setAttribute('aria-label', t('mzPlay') + ': ' + nm); };
+      if (playing === 'm/' + id && pb.dataset.on === '1') { stopAudio(); return; }
+      [].forEach.call(g.querySelectorAll('.mzp'), function (x) { x.dataset.on = ''; x.textContent = t('mzPlay'); });
+      pb.dataset.on = '1'; pb.textContent = t('mzStop'); pb.setAttribute('aria-label', t('mzStop') + ': ' + nm);
+      playFile('m/' + id, 1, 20, reset);
+    });
+  });
+}
+
+/* ---------- per-prayer muezzin page ---------- */
+var mzPrayer = null;
+function openMzPage(k) {
+  mzPrayer = k;
+  TABS.forEach(function (n) { $('#p-' + n).hidden = true; });
+  $('#p-prayer').hidden = false;
+  var B = $('#prayerBody'); B.innerHTML = '';
+  var hd = el('<div class="subhead"><button type="button" class="btn" id="prayer-back">' + esc(t('backTimes')) + '</button><h2 id="prayer-h" tabindex="-1">' + esc(t('mzPerPrayerT', t(k))) + '</h2></div>'); B.appendChild(hd);
+  hd.querySelector('button').addEventListener('click', function () { tap(); closeMzPage(); });
+  var g = el('<section class="group" role="radiogroup" aria-label="' + esc(t('mzPick')) + '"></section>'); B.appendChild(g);
+  var cur = (S.muezzinBy && S.muezzinBy[k]) || 'default';
+  if (cur !== 'default' && MZ.indexOf(cur) < 0) cur = 'default';
+  mzPickerRows(g, [['default', t('mzDefault')]].concat(MZ.map(function (id) { return [id, t('mz_' + id)]; })), cur, function (id) { if (!S.muezzinBy) S.muezzinBy = {}; S.muezzinBy[k] = id; save(); });
+  window.scrollTo(0, 0);
+  var h = $('#prayer-h'); if (h) h.focus({ preventScroll: true });
+}
+function closeMzPage() {
+  var k = mzPrayer;
+  $('#p-prayer').hidden = true; mzPrayer = null;
+  showTab('times');
+  window.scrollTo(0, 0);
+  var b = k && document.querySelector('#carousel .slide[data-rel="0"] button.pr[data-k="' + k + '"]');
+  if (b) b.focus({ preventScroll: true });
+}
+function mqBack() {
+  if (!$('#p-prayer').hidden) { closeMzPage(); return true; }
+  if (!$('#p-settings').hidden) {
+    if (sPage) { var cur = sPage; buildSettings(null, null); var f = document.getElementById('m-' + cur); if (f) f.focus(); window.scrollTo(0, 0); }
+    else showTab('times', true);
+    return true;
+  }
+  if (!$('#p-qibla').hidden) { showTab('times', true); return true; }
+  return false;
+}
+window.__mqBack = mqBack;
 
 /* ---------- qibla ---------- */
 var Q = { on: false, h: null, smooth: null, handler: null, tickT: null, alignedSince: 0, armed: true, lastSpoken: -999, lastSpokeT: 0, gotSensor: false, noSensorT: null, bearing: 0 };
@@ -522,7 +596,7 @@ function qStart() {
     qGuide();
   };
   if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-    DeviceOrientationEvent.requestPermission().then(function (r) { if (r === 'granted') go(); else { $('#qStatus').textContent = t('qDenied'); announce(t('qDenied')); } }).catch(function () { $('#qStatus').textContent = t('qDenied'); });
+    DeviceOrientationEvent.requestPermission().then(function (r) { if (r === 'granted') go(); else { $('#qStatus').textContent = t('qDenied'); } }).catch(function () { $('#qStatus').textContent = t('qDenied'); });
   } else go();
 }
 function qStop(silent) {
@@ -581,15 +655,24 @@ $('#qStart').addEventListener('click', function () { if (Q.on) qStop(); else qSt
 /* ---------- settings ---------- */
 function el(h) { var d = document.createElement('div'); d.innerHTML = h; return d.firstElementChild; }
 var sid = 0;
-function opts(list, val) { return list.map(function (o) { return '<option value="' + o[0] + '"' + (String(o[0]) === String(val) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join(''); }
 var sPage = null;
 function buildSettings(focusId, page) {
   if (page !== undefined) sPage = page; var P = sPage;
   var B = $('#settingsBody'), lg = L(); B.innerHTML = ''; sid = 0; var g;
   function group(title) { g = el('<section class="group" aria-labelledby="g' + (++sid) + '"><h3 id="g' + sid + '">' + esc(title) + '</h3></section>'); B.appendChild(g); return g; }
   function select(id, label, list, val, fn, note) {
-    var r = el('<div class="row"><label for="' + id + '">' + esc(label) + '</label><select id="' + id + '">' + opts(list, val) + '</select>' + (note ? '<small>' + esc(note) + '</small>' : '') + '</div>'); g.appendChild(r);
-    r.querySelector('select').addEventListener('change', function (e) { tap(); fn(e.target.value); });
+    var r = el('<div class="row optrow" id="' + id + '" tabindex="-1"><span class="lab" id="' + id + 'l">' + esc(label) + '</span><div class="olist" role="radiogroup" aria-labelledby="' + id + 'l"></div>' + (note ? '<small>' + esc(note) + '</small>' : '') + '</div>'); g.appendChild(r);
+    var box = r.querySelector('.olist');
+    list.forEach(function (o) {
+      var b = el('<button type="button" class="btn opt" role="radio" aria-checked="' + (String(o[0]) === String(val)) + '">' + esc(o[1]) + '</button>'); box.appendChild(b);
+      b.addEventListener('click', function () {
+        tap();
+        [].forEach.call(box.querySelectorAll('.opt'), function (x) { x.setAttribute('aria-checked', 'false'); });
+        b.setAttribute('aria-checked', 'true');
+        announce(t('selected') + (L() === 'ar' ? '، ' : ', ') + o[1]);
+        fn(o[0]);
+      });
+    });
   }
   function toggle(id, label, val, fn) {
     var r = el('<div class="row"><label class="sw" for="' + id + '"><span>' + esc(label) + '</span><input type="checkbox" id="' + id + '"' + (val ? ' checked' : '') + '></label></div>'); g.appendChild(r);
@@ -669,19 +752,9 @@ function buildSettings(focusId, page) {
   }
   if (P === 'muezzin') {
   // muezzin
-  group(t('muezzinT'));
-  var mzList = MZ.map(function (id) { return [id, t('mz_' + id)]; });
-  mzList.forEach(function (o) {
-    var id = o[0], nm = o[1];
-    var r = el('<div class="row mzrow"><label class="sw" for="mz-' + id + '"><span>' + esc(nm) + '</span><input type="radio" name="mz" id="mz-' + id + '"' + (S.muezzin === id ? ' checked' : '') + '></label><button type="button" class="btn" id="mzp-' + id + '" aria-label="' + esc(t('mzPlay') + ': ' + nm) + '">' + esc(t('mzPlay')) + '</button></div>'); g.appendChild(r);
-    r.querySelector('input').addEventListener('change', function () { tap(); S.muezzin = id; save(); });
-    var pb = r.querySelector('button');
-    pb.addEventListener('click', function () { unlock(); var reset = function () { pb.dataset.on = ''; pb.textContent = t('mzPlay'); pb.setAttribute('aria-label', t('mzPlay') + ': ' + nm); };
-      if (playing === 'm/' + id && pb.dataset.on === '1') { stopAudio(); return; }
-      [].forEach.call(document.querySelectorAll('.mzrow button'), function (x) { x.dataset.on = ''; x.textContent = t('mzPlay'); });
-      pb.dataset.on = '1'; pb.textContent = t('mzStop'); pb.setAttribute('aria-label', t('mzStop') + ': ' + nm); playFile('m/' + id, 1, 20, reset); });
-  });
-  select('s-mzf', t('mzFajrL'), [['same', t('mzSame')]].concat(mzList), S.muezzinFajr || 'same', function (v) { S.muezzinFajr = v; save(); });
+  group(t('muezzinT')); g.setAttribute('role', 'radiogroup');
+  mzPickerRows(g, MZ.map(function (id) { return [id, t('mz_' + id)]; }), S.muezzin, function (id) { S.muezzin = id; save(); });
+  B.appendChild(el('<p class="hint">' + esc(t('mzRowHint')) + '</p>'));
   }
   if (P === 'qibla') {
   // qibla
@@ -731,6 +804,8 @@ $('#todayBtn').addEventListener('click', function () { goDay(0, true); announce(
 $('#cityBtn').addEventListener('click', function () { showTab('settings'); setTimeout(function () { var f = $('#s-locmode'); if (f) f.focus(); }, 50); });
 $('#skip').addEventListener('click', function (e) { e.preventDefault(); $('#main').focus(); });
 $('#carousel').addEventListener('scroll', function () { clearTimeout(settleTimer); settleTimer = setTimeout(settle, 130); }, { passive: true });
+$('#carousel').addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button.pr'); if (b) openMzPage(b.dataset.k); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && mqBack()) e.preventDefault(); });
 window.addEventListener('keydown', function (e) { if (!$('#p-times').hidden && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && document.activeElement && document.activeElement.getAttribute('role') !== 'tab') { goDay(dayOffset + (e.key === 'ArrowRight' ? -1 : 1), true); } });
 document.addEventListener('visibilitychange', function () {
   if (document.hidden) { qStop(true); return; }
@@ -750,5 +825,5 @@ if ('serviceWorker' in navigator) {
     chk(); document.addEventListener('visibilitychange', function () { if (!document.hidden) chk(); }); setInterval(chk, 600000);
   }).catch(function () {}); });
 }
-window.__mq = { state: function () { return state(Date.now()); }, S: S, goDay: goDay, fire: fireAlert };
+window.__mq = { state: function () { return state(Date.now()); }, S: S, goDay: goDay, fire: fireAlert, openMz: openMzPage, back: mqBack };
 })();

@@ -8,6 +8,15 @@ struct ContentView: View {
     }
 }
 
+// WKWebView subclass that forwards the VoiceOver two-finger scrub (escape/Z)
+// gesture into the web app, so it can navigate back one level.
+final class MqWebView: WKWebView {
+    override func accessibilityPerformEscape() -> Bool {
+        evaluateJavaScript("window.__mqBack ? window.__mqBack() : false") { _, _ in }
+        return true
+    }
+}
+
 struct WebView: UIViewRepresentable {
     func makeCoordinator() -> Coordinator {
         Coordinator()
@@ -19,7 +28,7 @@ struct WebView: UIViewRepresentable {
         config.mediaTypesRequiringUserActionForPlayback = []
         config.userContentController.add(context.coordinator, name: "MQA")
 
-        let webView = WKWebView(frame: .zero, configuration: config)
+        let webView = MqWebView(frame: .zero, configuration: config)
         webView.isOpaque = false
         webView.backgroundColor = UIColor(red: 11.0 / 255.0, green: 61.0 / 255.0, blue: 46.0 / 255.0, alpha: 1)
         webView.scrollView.bounces = false

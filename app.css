@@ -80,6 +80,17 @@ a{color:var(--pri);font-weight:600}
 .subhead ~ .group > h3{display:none}
 .row.mzrow{display:flex;flex-direction:row;align-items:center;gap:10px}.mzrow .sw{flex:1;display:flex;justify-content:space-between;text-align:start}
 .mzrow .btn{min-width:96px}
+/* tappable prayer rows */
+.plist li.tap{padding:0}
+.plist li.tap .pr{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:50px;padding:8px 16px;background:none;border:0;color:inherit;font:inherit;text-align:start}
+/* option lists (replace dropdowns) */
+.olist{display:flex;flex-direction:column;gap:8px;margin-top:2px}
+.optrow:focus{outline:none}
+.optrow:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:12px}
+.btn.opt{display:flex;align-items:center;justify-content:space-between;text-align:start;background:var(--card);border-color:var(--line);color:var(--fg);font-weight:600;width:100%}
+.btn.opt[aria-checked=true]{border-color:var(--pri);border-width:2.5px;color:var(--pri)}
+.btn.opt[aria-checked=true]::after{content:"✓";font-weight:800;margin-inline-start:8px}
+.btn.mzs{flex:1}
 input[type=radio],input[type=checkbox]{accent-color:var(--pri)}
 input[type=radio]{-webkit-appearance:none;appearance:none;width:26px;height:26px;border:2.5px solid var(--mut);border-radius:50%;background:transparent;flex:none;margin:0}
 input[type=radio]:checked{border-color:var(--pri);background:radial-gradient(circle,var(--pri) 0 48%,transparent 52%)}
