@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VERSION = '16';
+var VERSION = '17';
 var $ = function (s) { return document.querySelector(s); };
 var PN = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
@@ -100,7 +100,7 @@ ar: {
  qibla: 'القبلة', qiblaDir: 'اتجاه القبلة من موقعك: {0} درجة من الشمال. المسافة إلى الكعبة {1} كم.',
  qStart: 'تشغيل البوصلة', qStop: 'إيقاف البوصلة', qHint: 'أمسك الجهاز مستويا وأبعده عن المعادن والمغناطيس. عند التوجه الصحيح يهتز الجهاز ويصدر الصوت الذي اخترته. أثناء الدوران تسمع نقرات: كلما قرب الاتجاه أسرع صوتها، والنقر في الأذن اليمنى معناه لف يمينا.',
  qNoSensor: 'لا يوجد حساس بوصلة في هذا الجهاز أو المتصفح، أو لم يتم السماح له.', qDenied: 'لم يتم السماح باستخدام حساس الاتجاه. فعّله من إعدادات الجهاز.',
- selected: 'تم الاختيار', mzPerPrayerT: 'مؤذن {0}', mzDefault: 'المؤذن العام (الافتراضي)', mzRowHint: 'لاختيار مؤذن لصلاة معينة، افتح الصلاة من صفحة المواقيت.', backTimes: 'رجوع إلى المواقيت', mzTapHint: 'اضغط لاختيار مؤذن هذه الصلاة',
+ selected: 'تم الاختيار', mzPerPrayerT: 'مؤذن {0}', mzDefault: 'المؤذن العام (الافتراضي)', mzRowHint: 'لاختيار مؤذن لصلاة معينة، افتح الصلاة من صفحة المواقيت.', backTimes: 'رجوع إلى المواقيت',
  qAligned: 'أنت باتجاه القبلة', qRight: 'لفّ يمينا {0} درجة', qLeft: 'لفّ يسارا {0} درجة', qWaiting: 'جاري قراءة الاتجاه…', qOff: 'البوصلة متوقفة',
  qs: 'القبلة', alignSound: 'صوت عند الوصول لاتجاه القبلة', as2_takbeer: 'تكبير', as2_adhan: 'أذان قصير', as2_chime: 'نغمة هادئة', as2_none: 'بدون صوت',
  compAdj: 'تصحيح البوصلة (درجات)', vibrate: 'اهتزاز عند الوصول', guide: 'نقرات توجيه صوتية أثناء الدوران',
@@ -147,7 +147,7 @@ en: {
  qibla: 'Qibla', qiblaDir: 'Qibla from your location: {0} degrees from north. Distance to the Kaaba {1} km.',
  qStart: 'Start compass', qStop: 'Stop compass', qHint: 'Hold the device flat and away from metal and magnets. When you face the right direction the device vibrates and plays your chosen sound. While turning you hear ticks: the closer, the faster. A tick in your right ear means turn right.',
  qNoSensor: 'No compass sensor in this device or browser, or access was not allowed.', qDenied: 'Motion sensor access was not allowed. Enable it in device settings.',
- selected: 'Selected', mzPerPrayerT: 'Muezzin for {0}', mzDefault: 'General muezzin (default)', mzRowHint: 'To choose a muezzin for one prayer, open that prayer from the times page.', backTimes: 'Back to prayer times', mzTapHint: 'Activate to choose a muezzin for this prayer',
+ selected: 'Selected', mzPerPrayerT: 'Muezzin for {0}', mzDefault: 'General muezzin (default)', mzRowHint: 'To choose a muezzin for one prayer, open that prayer from the times page.', backTimes: 'Back to prayer times',
  qAligned: 'You are facing the Qibla', qRight: 'Turn right {0} degrees', qLeft: 'Turn left {0} degrees', qWaiting: 'Reading direction…', qOff: 'Compass is off',
  qs: 'Qibla', alignSound: 'Sound when facing the Qibla', as2_takbeer: 'Takbeer', as2_adhan: 'Short adhan', as2_chime: 'Soft tone', as2_none: 'Silent',
  compAdj: 'Compass correction (degrees)', vibrate: 'Vibrate when facing the Qibla', guide: 'Audio ticks while turning',
@@ -410,9 +410,9 @@ function renderSlides(focusHead) {
       var isNext = st.next && st.next.k === k && st.next.r.y === r.y && st.next.r.m === r.m && st.next.r.d === r.d;
       var cls = (isCur ? 'cur ' : '') + (isNext ? 'nx' : '');
       var sep = L() === 'ar' ? '، ' : ', ';
-      var inner = '<span class="nm">' + esc(pName(k, r.y, r.m, r.d)) + (isCur ? '<span class="tag">' + esc(t('current')) + '</span>' : isNext ? '<span class="tag2">' + esc(t('next')) + '</span>' : '') + '</span><span class="tm">' + esc(fmtTime(r.t[k], r.tz)) + '</span>';
-      if (k === 'sunrise') { html += '<li class="' + cls + '"' + (isCur ? ' aria-current="true"' : '') + '>' + inner + '</li>'; return; }
-      var lbl = pName(k, r.y, r.m, r.d) + (isCur ? sep + t('current') : isNext ? sep + t('next') : '') + sep + fmtTime(r.t[k], r.tz) + '. ' + t('mzTapHint');
+      var inner = '<span class="nm" aria-hidden="true">' + esc(pName(k, r.y, r.m, r.d)) + (isCur ? '<span class="tag">' + esc(t('current')) + '</span>' : isNext ? '<span class="tag2">' + esc(t('next')) + '</span>' : '') + '</span><span class="tm" aria-hidden="true">' + esc(fmtTime(r.t[k], r.tz)) + '</span>';
+      var lbl = pName(k, r.y, r.m, r.d) + (isCur ? sep + t('current') : isNext ? sep + t('next') : '') + sep + fmtTime(r.t[k], r.tz);
+      if (k === 'sunrise') { html += '<li class="' + cls + '"' + (isCur ? ' aria-current="true"' : '') + '><span class="sr">' + esc(lbl) + '</span>' + inner + '</li>'; return; }
       html += '<li class="tap ' + cls + '"' + (isCur ? ' aria-current="true"' : '') + '><button type="button" class="pr" data-k="' + k + '" aria-label="' + esc(lbl) + '"' + (rel !== 0 ? ' tabindex="-1"' : '') + '>' + inner + '</button></li>';
     });
     html += '</ul></section>';
