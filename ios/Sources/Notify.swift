@@ -51,6 +51,10 @@ enum Notify {
             testAlarm(sound: body["s"] as? String ?? "adhan_short",
                       title: body["t"] as? String ?? "Mawaqit",
                       body: body["b"] as? String ?? "")
+        case "headingStart":
+            DispatchQueue.main.async { Heading.shared.start() }
+        case "headingStop":
+            DispatchQueue.main.async { Heading.shared.stop() }
         case "openSettings":
             DispatchQueue.main.async {
                 if let url = URL(string: UIApplication.openSettingsURLString) {

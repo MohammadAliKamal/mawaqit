@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VERSION = '18';
+var VERSION = '19';
 var $ = function (s) { return document.querySelector(s); };
 var PN = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
@@ -194,6 +194,7 @@ else if (window.webkit && window.webkit.messageHandlers && window.webkit.message
     schedule: function (s) { try { mqh.postMessage({ cmd: 'schedule', json: s }); } catch (e) {} },
     testAlarm: function (s, tt, b) { try { mqh.postMessage({ cmd: 'testAlarm', s: s, t: tt, b: b }); } catch (e) {} },
     openSettings: function (w) { try { mqh.postMessage({ cmd: 'openSettings', w: w }); } catch (e) {} },
+    heading: function (on) { try { mqh.postMessage({ cmd: on ? 'headingStart' : 'headingStop' }); } catch (e) {} },
     status: function () { try { return JSON.stringify(window.__mqStatus || { notif: true, battery: true }); } catch (e) { return '{"notif":true,"battery":true}'; } }
   };
 }
@@ -458,7 +459,7 @@ function tick() {
       var cn = pName(st.cur.k, st.cur.r.y, st.cur.r.m, st.cur.r.d);
       $('#countVis').textContent = txt; $('#countVis').classList.add('elapsed');
       var lbl = t('elLbl', cn, fmtTime(st.cur.ms, st.cur.r.tz));
-      $('#nextLabel').textContent = lbl; $('#heroInfo').setAttribute('aria-label', txt + '. ' + lbl);
+      $('#nextLabel').textContent = lbl; $('#countVis').setAttribute('aria-label', txt);
       var ck = st.cur.k + st.cur.ms; if (ck !== lastCur) { lastCur = ck; renderSlides(false); }
     }
   } else if (st.next) {
@@ -470,7 +471,7 @@ function tick() {
       lastSrMin = key; var parts = []; if (h) parts.push(nd(h) + ' ' + t('h')); if (m || !h) parts.push(nd(m) + ' ' + t('mnt'));
       var nm = pName(st.next.k, st.next.r.y, st.next.r.m, st.next.r.d);
       var lbl2 = t('nextPrayer', nm, fmtTime(st.next.ms, st.next.r.tz));
-      $('#nextLabel').textContent = lbl2; $('#heroInfo').setAttribute('aria-label', lbl2 + '. ' + t('remain', parts.join(' ' + t('and') + ' ')));
+      $('#nextLabel').textContent = lbl2; $('#countVis').setAttribute('aria-label', t('remain', parts.join(' ' + t('and') + ' ')));
       // refresh highlight when the current prayer changed
       var curKey = st.cur ? st.cur.k + st.cur.ms : ''; if (curKey !== lastCur) { lastCur = curKey; renderSlides(false); }
     }
@@ -592,16 +593,18 @@ function qStart() {
       if (h == null) return; Q.gotSensor = true; qHeading(h);
     };
     window.addEventListener('deviceorientationabsolute', Q.handler, true); window.addEventListener('deviceorientation', Q.handler, true);
+    if (IOS && NA.heading) { window.__mqHeading = function (h) { if (Q.on) { Q.gotSensor = true; qHeading(h); } }; NA.heading(true); }
     $('#qStart').textContent = t('qStop'); $('#qStatus').textContent = t('qWaiting'); announce(t('qWaiting'));
     Q.noSensorT = setTimeout(function () { if (!Q.gotSensor) { $('#qStatus').textContent = t('qNoSensor'); announce(t('qNoSensor')); } }, 3500);
     qGuide();
   };
-  if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+  if (IOS && NA.heading) go();
+  else if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
     DeviceOrientationEvent.requestPermission().then(function (r) { if (r === 'granted') go(); else { $('#qStatus').textContent = t('qDenied'); } }).catch(function () { $('#qStatus').textContent = t('qDenied'); });
   } else go();
 }
 function qStop(silent) {
-  if (!Q.on && !Q.handler) return; Q.on = false; clearTimeout(Q.noSensorT); clearTimeout(Q.tickT);
+  if (!Q.on && !Q.handler) return; if (IOS && NA.heading) NA.heading(false); Q.on = false; clearTimeout(Q.noSensorT); clearTimeout(Q.tickT);
   window.removeEventListener('deviceorientationabsolute', Q.handler, true); window.removeEventListener('deviceorientation', Q.handler, true); Q.handler = null;
   $('#compass').classList.remove('ok'); $('#qStart').textContent = t('qStart'); $('#qStatus').textContent = t('qOff'); $('#qStatus').classList.remove('ok');
   if (!silent) announce(t('qOff'));
