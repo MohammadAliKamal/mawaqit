@@ -33,7 +33,7 @@ targets:
       path: Support/Info.plist
       properties:
         CFBundleName: Mawaqit
-        CFBundleDisplayName: مواقيتي
+        CFBundleDisplayName: مواقيت الصلاة
         CFBundleShortVersionString: "1.0"
         CFBundleVersion: "1"
         CFBundleDevelopmentRegion: ar

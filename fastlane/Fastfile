@@ -5,7 +5,7 @@ require "securerandom"
 default_platform(:ios)
 
 APP_ID = "io.github.mohammadalikamal.mawaqit"
-APP_NAME = "مواقيتي"
+APP_NAME = "مواقيت الصلاة"
 PROJECT = "ios/Mawaqit.xcodeproj"
 
 def asc_key
