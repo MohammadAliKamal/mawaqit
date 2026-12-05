@@ -1,3 +1,4 @@
+require "fileutils"
 require "base64"
 require "cfpropertylist"
 require "securerandom"
@@ -80,6 +81,11 @@ platform :ios do
       profile_hash = CFPropertyList.native_types(CFPropertyList::List.new(data: plist_xml).value)
       team_id = profile_hash["TeamIdentifier"].first
       uuid = profile_hash["UUID"]
+
+      pp_dir = File.expand_path("~/Library/MobileDevice/Provisioning Profiles")
+      FileUtils.mkdir_p(pp_dir)
+      FileUtils.cp(profile_path, File.join(pp_dir, "#{uuid}.mobileprovision"))
+      profile_name = profile_hash["Name"]
 
       update_code_signing_settings(
         use_automatic_signing: false,
