@@ -1,12 +1,12 @@
 name: Mawaqit
 options:
   bundleIdPrefix: io.github.mohammadalikamal
-  deploymentTarget: "16.0"
+  deploymentTarget: "15.0"
 targets:
   Mawaqit:
     type: application
     platform: iOS
-    deploymentTarget: "16.0"
+    deploymentTarget: "15.0"
     sources:
       - path: Sources
       - path: Web
@@ -45,6 +45,11 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
         UIApplicationSupportsIndirectInputEvents: true
 schemes:
   Mawaqit:
