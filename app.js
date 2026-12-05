@@ -125,7 +125,7 @@ en: {
  h: 'hours', mnt: 'minutes', sec: 'seconds', and: 'and',
  today: 'Today', tomorrow: 'Tomorrow', yesterday: 'Yesterday', backToday: 'Back to today',
  prevDay: 'Previous day', nextDay: 'Next day',
- swipeHint: 'Swipe with one finger anywhere: right to left for previous days, left to right for next days. With a screen reader use three fingers.',
+ swipeHint: 'Swipe with one finger anywhere: right to left for the next days, left to right for the previous days. With a screen reader use three fingers.',
  loc: 'Location', locAuto: 'Automatic (GPS)', locCity: 'Choose a city', locCoords: 'Manual coordinates',
  city: 'City', lat: 'Latitude', lon: 'Longitude', placeName: 'Place name (optional)',
  refreshLoc: 'Update location now', locDefault: 'Location not set yet', locWait: 'Finding your location…', locOk: 'Location set: {0}', locFail: 'Could not get your location. Allow location in device settings. Times are for {0} for now.',
@@ -393,6 +393,7 @@ function renderStatic() {
   document.title = t('app'); $('#appTitle').textContent = t('app'); $('#skip').textContent = t('skip');
   $('#lb-times').textContent = t('t_times'); $('#lb-qibla').textContent = t('t_qibla'); $('#lb-settings').textContent = t('t_settings');
   $('#todayBtn').textContent = t('backToday');
+  $('#carousel').setAttribute('dir', lg === 'ar' ? 'rtl' : 'ltr');
   $('#alertStop').textContent = t('stopAdhan');
   $('#qTitle').textContent = t('qibla'); $('#sTitle').textContent = t('t_settings');
   $('#apple-title') && 0;
@@ -806,7 +807,7 @@ $('#skip').addEventListener('click', function (e) { e.preventDefault(); $('#main
 $('#carousel').addEventListener('scroll', function () { clearTimeout(settleTimer); settleTimer = setTimeout(settle, 130); }, { passive: true });
 $('#carousel').addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button.pr'); if (b) openMzPage(b.dataset.k); });
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && mqBack()) e.preventDefault(); });
-window.addEventListener('keydown', function (e) { if (!$('#p-times').hidden && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && document.activeElement && document.activeElement.getAttribute('role') !== 'tab') { goDay(dayOffset + (e.key === 'ArrowRight' ? -1 : 1), true); } });
+window.addEventListener('keydown', function (e) { if (!$('#p-times').hidden && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && document.activeElement && document.activeElement.getAttribute('role') !== 'tab') { var rtl = L() === 'ar'; goDay(dayOffset + (e.key === 'ArrowRight' ? (rtl ? -1 : 1) : (rtl ? 1 : -1)), true); } });
 document.addEventListener('visibilitychange', function () {
   if (document.hidden) { qStop(true); return; }
   invalidate(); renderAll(); if (S.locMode === 'auto' && (!S.lastLoc || Date.now() - S.lastLoc.ts > 15 * 60000)) refreshGPS(false);
