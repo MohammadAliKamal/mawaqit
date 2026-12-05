@@ -1,0 +1,56 @@
+name: iOS TestFlight
+
+on:
+  workflow_dispatch:
+    inputs:
+      lane:
+        description: "Fastlane lane to run"
+        required: true
+        default: "beta"
+        type: choice
+        options:
+          - beta
+          - register
+          - signing_bootstrap
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install xcodegen
+        run: brew install xcodegen
+
+      - name: Stage web assets into the app bundle
+        run: |
+          mkdir -p ios/Web
+          cp index.html app.js app.css calc.js manifest.webmanifest ios/Web/
+          cp -r audio icons ios/Web/
+
+      - name: Generate the Xcode project
+        run: cd ios && xcodegen
+
+      - name: Run fastlane
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_CONTENT: ${{ secrets.ASC_KEY_CONTENT }}
+          CERT_P12_B64: ${{ secrets.CERT_P12_B64 }}
+          CERT_PASSWORD: ${{ secrets.CERT_PASSWORD }}
+          PROFILE_B64: ${{ secrets.PROFILE_B64 }}
+        run: fastlane ${{ inputs.lane }}
+
+      - name: Upload signing bootstrap output
+        if: success() && inputs.lane == 'signing_bootstrap'
+        uses: actions/upload-artifact@v4
+        with:
+          name: signing
+          path: build/signing/
+
+      - name: Upload IPA
+        if: success() && inputs.lane == 'beta'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ipa
+          path: build/Mawaqit.ipa

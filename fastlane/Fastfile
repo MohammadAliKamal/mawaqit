@@ -1,0 +1,110 @@
+require "base64"
+require "cfpropertylist"
+require "securerandom"
+
+default_platform(:ios)
+
+APP_ID = "io.github.mohammadalikamal.mawaqit"
+APP_NAME = "مواقيتي"
+PROJECT = "ios/Mawaqit.xcodeproj"
+
+def asc_key
+  app_store_connect_api_key(
+    key_id: ENV["ASC_KEY_ID"],
+    issuer_id: ENV["ASC_ISSUER_ID"],
+    key_content: ENV["ASC_KEY_CONTENT"],
+    is_key_content_base64: true,
+    in_house: false
+  )
+end
+
+platform :ios do
+  desc "Create the App Store Connect app record (idempotent)"
+  lane :register do
+    create_app_online(
+      api_key: asc_key,
+      app_identifier: APP_ID,
+      app_name: APP_NAME,
+      language: "Arabic",
+      app_version: "1.0",
+      sku: "mawaqit-001",
+      skip_itc: false
+    )
+  end
+
+  desc "One-off: create distribution certificate and App Store profile, saved under build/signing for storing as repo secrets"
+  lane :signing_bootstrap do
+    api_key = asc_key
+    get_certificates(
+      api_key: api_key,
+      output_path: "build/signing",
+      filename: "dist"
+    )
+    get_provisioning_profile(
+      api_key: api_key,
+      app_identifier: APP_ID,
+      output_path: "build/signing",
+      filename: "appstore.mobileprovision"
+    )
+  end
+
+  desc "Build, sign and upload to TestFlight"
+  lane :beta do
+    api_key = asc_key
+    UI.user_error!("Missing signing secrets CERT_P12_B64/CERT_PASSWORD/PROFILE_B64") if ENV["CERT_P12_B64"].to_s.empty?
+
+    keychain_name = "ci"
+    keychain_password = SecureRandom.hex(24)
+    begin
+      create_keychain(
+        name: keychain_name,
+        password: keychain_password,
+        default_keychain: true,
+        unlock: true,
+        timeout: 3600
+      )
+
+      p12_path = File.expand_path("dist.p12")
+      File.binwrite(p12_path, Base64.decode64(ENV["CERT_P12_B64"]))
+      import_certificate(
+        certificate_path: p12_path,
+        certificate_password: ENV["CERT_PASSWORD"],
+        keychain_name: keychain_name,
+        keychain_password: keychain_password
+      )
+
+      profile_path = File.expand_path("appstore.mobileprovision")
+      File.binwrite(profile_path, Base64.decode64(ENV["PROFILE_B64"]))
+      plist_xml = `security cms -D -i #{profile_path}`
+      profile_hash = CFPropertyList.native_types(CFPropertyList::List.new(data: plist_xml).value)
+      team_id = profile_hash["TeamIdentifier"].first
+      uuid = profile_hash["UUID"]
+
+      update_code_signing_settings(
+        use_automatic_signing: false,
+        path: PROJECT,
+        team_id: team_id,
+        code_sign_identity: "Apple Distribution",
+        profile_uuid: uuid
+      )
+
+      build_app(
+        project: PROJECT,
+        scheme: "Mawaqit",
+        export_method: "app-store",
+        clean: true,
+        output_directory: "build",
+        output_name: "Mawaqit.ipa"
+      )
+
+      upload_to_testflight(
+        api_key: api_key,
+        ipa: "build/Mawaqit.ipa",
+        skip_waiting_for_build_processing: true,
+        notify_external_testers: false
+      )
+    ensure
+      delete_keychain(name: keychain_name) rescue nil
+    end
+  end
+end

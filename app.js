@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VERSION = '14';
+var VERSION = '15';
 var $ = function (s) { return document.querySelector(s); };
 var PN = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
@@ -182,8 +182,19 @@ function load() {
 }
 function merge(a, b) { for (var k in b) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else a[k] = b[k]; } return a; }
 function save() { try { localStorage.setItem('mq.settings', JSON.stringify(S)); } catch (e) {} nativeSync(); }
-/* Android app bridge: real alarms scheduled by the app (works when closed) */
-var NA = window.MQA || null, syncT = null, NATIVE_MZ = ['afasy', 'afasy_fajr', 'abdulbasit', 'abdulbasit_fajr', 'haram', 'haram_fajr', 'madani', 'madani_fajr'];
+/* Native app bridge: real alarms scheduled by the app, Android (window.MQA) and iOS (webkit message handler), work when closed */
+var NA = null, syncT = null, IOS = false, NATIVE_MZ = ['afasy', 'afasy_fajr', 'abdulbasit', 'abdulbasit_fajr', 'haram', 'haram_fajr', 'madani', 'madani_fajr'];
+if (window.MQA) NA = window.MQA;
+else if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.MQA) {
+  IOS = true;
+  var mqh = window.webkit.messageHandlers.MQA;
+  NA = {
+    schedule: function (s) { try { mqh.postMessage({ cmd: 'schedule', json: s }); } catch (e) {} },
+    testAlarm: function (s, tt, b) { try { mqh.postMessage({ cmd: 'testAlarm', s: s, t: tt, b: b }); } catch (e) {} },
+    openSettings: function (w) { try { mqh.postMessage({ cmd: 'openSettings', w: w }); } catch (e) {} },
+    status: function () { try { return JSON.stringify(window.__mqStatus || { notif: true, battery: true }); } catch (e) { return '{"notif":true,"battery":true}'; } }
+  };
+}
 function nativeSound(k) {
   var snd = S.alertSound;
   if (snd === 'adhan') { if (k === 'sunrise') return 'adhan_short'; var f = mzFile(k).replace('m/', ''); return NATIVE_MZ.indexOf(f) >= 0 ? f : (k === 'fajr' ? 'afasy_fajr' : 'afasy'); }
@@ -649,7 +660,7 @@ function buildSettings(focusId, page) {
   if (NA) {
     button('s-atest', t('nTest'), function () { try { NA.testAlarm(nativeSound('dhuhr'), t('app'), t('timeFor', t('dhuhr'))); } catch (e) {} announce(t('nTestSet')); });
     button('s-nnotif', t('nNotif'), function () { NA.openSettings('notif'); });
-    button('s-nbatt', t('nBatt'), function () { NA.openSettings('battery'); });
+    if (!IOS) button('s-nbatt', t('nBatt'), function () { NA.openSettings('battery'); });
     try { var ns = JSON.parse(NA.status()), bad = []; if (!ns.notif) bad.push(t('nNo1')); if (!ns.battery) bad.push(t('nNo2')); if (bad.length) g.appendChild(el('<p class="hint" role="status">' + esc(t('nWarn', bad.join('، '))) + '</p>')); } catch (e) {}
   } else button('s-atest', t('test'), function () { fireAlert('fajr', null); });
   var np = ('Notification' in window) ? (Notification.permission === 'granted' ? t('notifGranted') : Notification.permission === 'denied' ? t('notifDenied') : '') : t('notifUnsupported');
