@@ -64,7 +64,7 @@ platform :ios do
         timeout: 3600
       )
 
-      kc = File.expand_path("~/Library/Keychains/#{keychain_name}.keychain-db")
+      kc = File.expand_path("~/Library/Keychains/ci-db")
       key_path = File.expand_path("dist.key")
       cer_path = File.expand_path("dist.cer")
       File.binwrite(key_path, Base64.decode64(ENV["CERT_KEY_B64"]))
