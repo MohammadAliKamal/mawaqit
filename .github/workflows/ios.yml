@@ -39,14 +39,19 @@ jobs:
           CERT_P12_B64: ${{ secrets.CERT_P12_B64 }}
           CERT_PASSWORD: ${{ secrets.CERT_PASSWORD }}
           PROFILE_B64: ${{ secrets.PROFILE_B64 }}
+          ENC_PASS: ${{ secrets.ENC_PASS }}
         run: fastlane ${{ inputs.lane }}
 
-      - name: Upload signing bootstrap output
+      - name: Print encrypted signing bundle
         if: success() && inputs.lane == 'signing_bootstrap'
-        uses: actions/upload-artifact@v4
-        with:
-          name: signing
-          path: build/signing/
+        env:
+          ENC_PASS: ${{ secrets.ENC_PASS }}
+        run: |
+          echo "BUNDLE_BEGIN"
+          tar czf - -C build/signing . | openssl enc -aes-256-cbc -pbkdf2 -pass env:ENC_PASS -base64 -A
+          echo
+          echo "BUNDLE_END"
+          ls -la build/signing
 
       - name: Upload IPA
         if: success() && inputs.lane == 'beta'
