@@ -51,6 +51,8 @@ platform :ios do
 
   desc "Build, sign and upload to TestFlight"
   lane :beta do
+    # Guard: every muezzin key must resolve to its own distinct sound file (build 11 one-voice bug)
+    sh("node ../scripts/check_sounds.js")
     api_key = asc_key
     UI.user_error!("Missing signing secrets CERT_KEY_B64/CERT_CER_B64/PROFILE_B64") if ENV["CERT_KEY_B64"].to_s.empty?
 
