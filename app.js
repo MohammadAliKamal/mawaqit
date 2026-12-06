@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VERSION = '23';
+var VERSION = '24';
 var $ = function (s) { return document.querySelector(s); };
 var PN = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
@@ -83,12 +83,12 @@ ar: {
  city: 'المدينة', lat: 'خط العرض', lon: 'خط الطول', placeName: 'اسم المكان (اختياري)',
  refreshLoc: 'تحديث الموقع الآن', locDefault: 'الموقع غير محدد بعد', locWait: 'جاري تحديد الموقع…', locOk: 'تم تحديد الموقع: {0}', locFail: 'تعذر تحديد الموقع. تأكد من السماح للموقع في إعدادات الجهاز. المواقيت الآن لـ {0}.',
  chooseCity: 'تغيير الموقع: {0}',
- calc: 'طريقة الحساب', method: 'طريقة الحساب', asrCalc: 'حساب العصر', asr1: 'الجمهور (ظل المثل)', asr2: 'الحنفي (ظل المثلين)',
+ calc: 'طريقة الحساب', method: 'طريقة الحساب', asrCalc: 'حساب العصر', asr1: 'الجمهور (شافعي ومالكي وحنبلي)', asr2: 'الحنفي',
  customHelp: 'الإعدادات اليدوية: ابدأت بقيم الطريقة التي اخترتها سابقا، عدّلها كما تريد.',
  fajrAngle: 'زاوية الفجر (درجات تحت الأفق)', shurooqAngle: 'زاوية الشروق والغروب (الافتراضي ٠٫٨٣٣)',
  maghribMode: 'المغرب', mmMin: 'دقائق بعد الغروب', mmAngle: 'زاوية تحت الأفق', maghribVal: 'قيمة المغرب',
  ishaMode: 'العشاء', imMin: 'دقائق بعد المغرب', imAngle: 'زاوية تحت الأفق', ishaVal: 'قيمة العشاء',
- offsets: 'تعديل الدقائق لكل صلاة', offsetsHelp: 'زيادة أو نقصان بالدقائق حسب المذهب أو الاحتياط.', resetOffsets: 'إعادة كل التعديلات إلى صفر',
+ offsets: 'تعديل الدقائق لكل صلاة', offsetsHelp: 'زيادة أو نقصان بالدقائق حسب المذهب أو الاحتياط.', resetOffsets: 'إعادة كل التعديلات إلى صفر', resetDone: 'تمت إعادة كل التعديلات إلى صفر',
  plus: 'زيادة دقيقة', minus: 'نقصان دقيقة', minShort: 'د',
  display: 'العرض واللغة', lang: 'اللغة', langAuto: 'حسب الجهاز', langAr: 'العربية', langEn: 'English',
  clock: 'نظام الساعة', c12: '١٢ ساعة', c24: '٢٤ ساعة', hijriAdj: 'تعديل التاريخ الهجري (أيام)',
@@ -130,12 +130,12 @@ en: {
  city: 'City', lat: 'Latitude', lon: 'Longitude', placeName: 'Place name (optional)',
  refreshLoc: 'Update location now', locDefault: 'Location not set yet', locWait: 'Finding your location…', locOk: 'Location set: {0}', locFail: 'Could not get your location. Allow location in device settings. Times are for {0} for now.',
  chooseCity: 'Change location: {0}',
- calc: 'Calculation method', method: 'Calculation method', asrCalc: 'Asr calculation', asr1: 'Standard (Shafi, Maliki, Hanbali)', asr2: 'Hanafi (shadow x2)',
+ calc: 'Calculation method', method: 'Calculation method', asrCalc: 'Asr calculation', asr1: 'Standard (Shafi, Maliki, Hanbali)', asr2: 'Hanafi',
  customHelp: 'Manual settings start from the method you chose before. Change them as you like.',
  fajrAngle: 'Fajr angle (degrees below horizon)', shurooqAngle: 'Sunrise and sunset angle (default 0.833)',
  maghribMode: 'Maghrib', mmMin: 'Minutes after sunset', mmAngle: 'Angle below horizon', maghribVal: 'Maghrib value',
  ishaMode: 'Isha', imMin: 'Minutes after Maghrib', imAngle: 'Angle below horizon', ishaVal: 'Isha value',
- offsets: 'Minute adjustment per prayer', offsetsHelp: 'Add or subtract minutes, for your school or for caution.', resetOffsets: 'Reset all adjustments to zero',
+ offsets: 'Minute adjustment per prayer', offsetsHelp: 'Add or subtract minutes, for your school or for caution.', resetOffsets: 'Reset all adjustments to zero', resetDone: 'All adjustments reset to zero',
  plus: 'Add one minute', minus: 'Subtract one minute', minShort: 'min',
  display: 'Display and language', lang: 'Language', langAuto: 'Follow device', langAr: 'العربية', langEn: 'English',
  clock: 'Clock', c12: '12 hour', c24: '24 hour', hijriAdj: 'Hijri date adjustment (days)',
@@ -195,6 +195,7 @@ else if (window.webkit && window.webkit.messageHandlers && window.webkit.message
     testAlarm: function (s, tt, b) { try { mqh.postMessage({ cmd: 'testAlarm', s: s, t: tt, b: b }); } catch (e) {} },
     openSettings: function (w) { try { mqh.postMessage({ cmd: 'openSettings', w: w }); } catch (e) {} },
     heading: function (on) { try { mqh.postMessage({ cmd: on ? 'headingStart' : 'headingStop' }); } catch (e) {} },
+    locate: function () { try { mqh.postMessage({ cmd: 'locate' }); } catch (e) {} },
     status: function () { try { return JSON.stringify(window.__mqStatus || { notif: true, battery: true }); } catch (e) { return '{"notif":true,"battery":true}'; } }
   };
 }
@@ -240,11 +241,24 @@ function getLoc() {
 var gpsBusy = false;
 function refreshGPS(manual) {
   if (S.locMode !== 'auto') return;
-  if (!navigator.geolocation) { gpsMsg = t('locFail', getLoc().name); rebuildLocStatus(); return; }
+  if (!IOS && !navigator.geolocation) { gpsMsg = t('locFail', getLoc().name); rebuildLocStatus(); return; }
   if (gpsBusy) return; gpsBusy = true; gpsMsg = t('locWait'); rebuildLocStatus();
+  if (IOS && NA && NA.locate) {
+    window.__mqLocate = function (lat, lon, err) {
+      if (err) { gpsBusy = false; gpsMsg = t('locFail', getLoc().name); rebuildLocStatus(); if (manual) announce(gpsMsg); return; }
+      gotPos(lat, lon);
+    };
+    NA.locate();
+    return;
+  }
   navigator.geolocation.getCurrentPosition(function (p) {
+    gotPos(p.coords.latitude, p.coords.longitude);
+  }, function () {
+    gpsBusy = false; gpsMsg = t('locFail', getLoc().name); rebuildLocStatus(); if (manual) announce(gpsMsg);
+  }, { enableHighAccuracy: false, timeout: 15000, maximumAge: manual ? 0 : 600000 });
+}
+function gotPos(lat, lon) {
     gpsBusy = false;
-    var lat = p.coords.latitude, lon = p.coords.longitude;
     var old = S.lastLoc, moved = !old || PT.distanceKm(old.lat, old.lon, lat, lon) > 1;
     var best = null, bd = 1e9;
     CITIES.forEach(function (c) { var d = PT.distanceKm(lat, lon, c.lat, c.lon); if (d < bd) { bd = d; best = c; } });
@@ -252,9 +266,6 @@ function refreshGPS(manual) {
     S.lastLoc = { lat: lat, lon: lon, ts: Date.now(), name: name || { ar: nd(lat.toFixed(2)) + '، ' + nd(lon.toFixed(2)), en: lat.toFixed(2) + ', ' + lon.toFixed(2) } };
     save(); gpsMsg = t('locOk', getLoc().name); invalidate(); renderAll(); rebuildLocStatus();
     if (!name && navigator.onLine) reverseGeocode(lat, lon);
-  }, function () {
-    gpsBusy = false; gpsMsg = t('locFail', getLoc().name); rebuildLocStatus(); if (manual) announce(gpsMsg);
-  }, { enableHighAccuracy: false, timeout: 15000, maximumAge: manual ? 0 : 600000 });
 }
 function reverseGeocode(lat, lon) {
   var ctl = ('AbortController' in window) ? new AbortController() : null; if (ctl) setTimeout(function () { ctl.abort(); }, 6000);
@@ -607,7 +618,7 @@ function qInit() {
 }
 function qStart() {
   unlock(); var go = function () {
-    Q.on = true; Q.h = null; Q.smooth = null; Q.isAl = false; Q.jump = 0; Q.armed = true; Q.gotSensor = false; Q.alignedSince = 0;
+    Q.on = true; Q.h = null; Q.smooth = null; Q.isAl = false; Q.jump = 0; Q.armed = true; Q.gotSensor = false; Q.alignedSince = 0; Q.quietAfterAlign = false; Q.lastSpokeT = 0; Q.lastSpoken = 999;
     Q.handler = function (e) {
       var h = null;
       if (typeof e.webkitCompassHeading === 'number' && !isNaN(e.webkitCompassHeading)) h = e.webkitCompassHeading;
@@ -656,12 +667,16 @@ function qHeading(h) {
     if (!Q.alignedSince) Q.alignedSince = now;
     if (Q.armed && now - Q.alignedSince > 400) { Q.armed = false; alignFire(); }
   } else {
-    Q.alignedSince = 0; if (ad > 15) Q.armed = true;
+    Q.alignedSince = 0;
+    if (ad > 15) { Q.armed = true; Q.quietAfterAlign = false; }
     if (ad > 25 && playing) stopAudio();
-    if (now - Q.lastSpokeT > 2500 && Math.abs(ad - Math.abs(Q.lastSpoken)) >= 6) { Q.lastSpoken = df; Q.lastSpokeT = now; announce(qs.textContent); }
+    // Follow his turn closely: announce each whole-degree change, at most every 700ms,
+    // and stay quiet after the alignment sound until he turns well away.
+    if (!Q.quietAfterAlign && now - Q.lastSpokeT > 700 && Math.abs(ad - Math.abs(Q.lastSpoken)) >= 1) { Q.lastSpoken = df; Q.lastSpokeT = now; announce(qs.textContent); }
   }
 }
 function alignFire() {
+  Q.quietAfterAlign = true;
   hap([250, 90, 250]); var s = S.alignSound;
   if (s === 'takbeer') playFile('takbeer', 1); else if (s === 'adhan') playFile('adhan-short', 1); else if (s === 'chime') chime();
   announce(t('qAligned'));
@@ -708,8 +723,9 @@ function buildSettings(focusId, page) {
     var r = el('<div class="row"><label for="' + id + '">' + esc(label) + '</label><input type="number" inputmode="decimal" step="' + (step || 'any') + '" id="' + id + '" value="' + val + '"></div>'); g.appendChild(r);
     r.querySelector('input').addEventListener('change', function (e) { var v = parseFloat(e.target.value); if (!isNaN(v)) fn(v); });
   }
+  var muteSteps = false;
   function stepper(id, label, val, min, max, stp, fmt, fn) {
-    var r = el('<div class="row"><span class="lab" id="' + id + 'l">' + esc(label) + '</span><div class="step" role="group" aria-labelledby="' + id + 'l"><button type="button" id="' + id + 'm" aria-label="' + esc(t('minus') + ': ' + label) + '">−</button><output id="' + id + 'o" aria-live="polite">' + esc(fmt(val)) + '</output><button type="button" id="' + id + 'p" aria-label="' + esc(t('plus') + ': ' + label) + '">+</button></div></div>'); g.appendChild(r);
+    var r = el('<div class="row"><span class="lab" id="' + id + 'l">' + esc(label) + '</span><div class="step" role="group" aria-labelledby="' + id + 'l"><button type="button" id="' + id + 'm" aria-label="' + esc(t('minus') + ': ' + label) + '">−</button><output id="' + id + 'o" aria-live="' + (muteSteps ? 'off' : 'polite') + '">' + esc(fmt(val)) + '</output><button type="button" id="' + id + 'p" aria-label="' + esc(t('plus') + ': ' + label) + '">+</button></div></div>'); g.appendChild(r);
     var cur = val; function set(v) { v = Math.max(min, Math.min(max, Math.round(v * 100) / 100)); cur = v; r.querySelector('output').textContent = fmt(v); fn(v); }
     r.querySelector('#' + id + 'm').addEventListener('click', function () { tap(); set(cur - stp); });
     r.querySelector('#' + id + 'p').addEventListener('click', function () { tap(); set(cur + stp); });
@@ -758,7 +774,7 @@ function buildSettings(focusId, page) {
   // offsets
   group(t('offsets'));
   PN.forEach(function (k) { stepper('s-off-' + k, t(k), +S.offsets[k] || 0, -60, 60, 1, function (v) { return nd((v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v)) + ' ' + t('minShort'); }, function (v) { S.offsets[k] = v; changed(); }); });
-  button('s-offreset', t('resetOffsets'), function () { PN.forEach(function (k) { S.offsets[k] = 0; }); changed('s-offreset', true); announce(t('resetOffsets')); });
+  button('s-offreset', t('resetOffsets'), function () { PN.forEach(function (k) { S.offsets[k] = 0; }); muteSteps = true; changed('s-offreset', true); announce(t('resetDone')); setTimeout(function () { muteSteps = false; var os = document.querySelectorAll('.step output'); for (var i = 0; i < os.length; i++) os[i].setAttribute('aria-live', 'polite'); }, 1500); });
   }
   if (P === 'alerts') {
   // alerts

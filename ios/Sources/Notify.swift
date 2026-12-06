@@ -51,6 +51,8 @@ enum Notify {
             testAlarm(sound: body["s"] as? String ?? "adhan_short",
                       title: body["t"] as? String ?? "Mawaqit",
                       body: body["b"] as? String ?? "")
+        case "locate":
+            DispatchQueue.main.async { Locator.shared.locate() }
         case "headingStart":
             DispatchQueue.main.async { Heading.shared.start() }
         case "headingStop":
@@ -107,11 +109,15 @@ enum Notify {
 
     private static func sound(for key: String) -> UNNotificationSound {
         if key == "beep" { return .default }
+        // v2 files: rebuilt clips (build 10); new names bypass any cached sound.
+        if Bundle.main.path(forResource: "\(key)_v2", ofType: "caf") != nil {
+            return UNNotificationSound(named: UNNotificationSoundName("\(key)_v2.caf"))
+        }
         if Bundle.main.path(forResource: key, ofType: "caf") != nil {
             return UNNotificationSound(named: UNNotificationSoundName("\(key).caf"))
         }
-        if Bundle.main.path(forResource: "afasy", ofType: "caf") != nil {
-            return UNNotificationSound(named: UNNotificationSoundName("afasy.caf"))
+        if Bundle.main.path(forResource: "afasy_v2", ofType: "caf") != nil {
+            return UNNotificationSound(named: UNNotificationSoundName("afasy_v2.caf"))
         }
         return .default
     }
