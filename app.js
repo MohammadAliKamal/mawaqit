@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VERSION = '21';
+var VERSION = '22';
 var $ = function (s) { return document.querySelector(s); };
 var PN = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
@@ -112,8 +112,8 @@ ar: {
  settingsT: 'الإعدادات', back: 'رجوع إلى قائمة الإعدادات', menuHint: 'اختر قسما لفتحه',
  muezzinT: 'صوت المؤذن', mzPick: 'اختر المؤذن', mzFajrL: 'مؤذن الفجر', mzSame: 'نفس المؤذن', mzPlay: 'تشغيل', mzStop: 'إيقاف', mzNote: 'يُحمَّل صوت المؤذن عند أول استماع ثم يُحفظ في جهازك ويعمل بدون إنترنت. الاستماع هنا مقطع قصير فقط.',
  aboutBio: 'نبذة', devH: 'المطوّر', devName: 'محمد علي كمال', accH: 'حساباتي', verH: 'الإصدار', credH: 'مصادر الأصوات',
- credP: 'تسجيلات الأذان مأخوذة من مجموعات منشورة علنيا على الإنترنت، وحقوقها لأصحابها ولمؤذنيها. تُستعمل هنا للتنبيه الشخصي فقط.',
- mz_afasy: 'مشاري العفاسي', mz_afasy_fajr: 'مشاري العفاسي (أذان الفجر)', mz_zahrani: 'منصور الزهراني', mz_qatami: 'ناصر القطامي', mz_filkawi: 'ياسر الفيلكاوي', mz_ali_mulla: 'علي ملا (أذان مكة)', mz_minshawi: 'محمد صديق المنشاوي',
+ credP: 'تسجيلات الأذان مأخوذة من مجموعات منشورة علنيا على الإنترنت، وحقوقها لأصحابها ولمؤذنيها. تُستعمل هنا للتنبيه الشخصي فقط. أذان عاقب عزيز وصباح فخري وأذان قصير وأذان مسجد من ويكيميديا كومنز (عاقب عزيز: CC BY-SA 4.0، صباح فخري: ملك عام، الباقي CC0).',
+ mz_afasy: 'مشاري العفاسي', mz_afasy_fajr: 'مشاري العفاسي (أذان الفجر)', mz_zahrani: 'منصور الزهراني', mz_qatami: 'ناصر القطامي', mz_filkawi: 'ياسر الفيلكاوي', mz_ali_mulla: 'علي ملا (أذان مكة)', mz_minshawi: 'محمد صديق المنشاوي', mz_azeez: 'عاقب عزيز', mz_fakhri: 'صباح فخري', mz_shortadhan: 'أذان قصير', mz_masjid: 'أذان مسجد',
  mz_abdulbasit: 'عبد الباسط عبد الصمد', mz_abdulbasit_fajr: 'عبد الباسط عبد الصمد (أذان الفجر)', mz_haram: 'أذان الحرم المكي', mz_haram_fajr: 'أذان الحرم المكي (الفجر)', mz_madani: 'أذان المسجد النبوي', mz_madani_fajr: 'أذان المسجد النبوي (الفجر)',
  refMethod: 'مرجع الحساب: الزوايا القياسية للطريقة المختارة. تحقق من تقويم بلدك.', dayLabel: '{0}'
 },
@@ -159,8 +159,8 @@ en: {
  settingsT: 'Settings', back: 'Back to settings menu', menuHint: 'Choose a section to open it',
  muezzinT: 'Muezzin voice', mzPick: 'Choose the muezzin', mzFajrL: 'Fajr muezzin', mzSame: 'Same muezzin', mzPlay: 'Play', mzStop: 'Stop', mzNote: 'A muezzin voice downloads the first time you listen, then is kept on your device and works offline. Listening here plays a short clip only.',
  aboutBio: 'About', devH: 'Developer', devName: 'Mohammad Ali Kamal', accH: 'My accounts', verH: 'Version', credH: 'Audio sources',
- credP: 'Adhan recordings come from publicly shared collections online. Rights belong to their owners and muezzins. Used here for personal alerts only.',
- mz_afasy: 'Mishary Alafasy', mz_afasy_fajr: 'Mishary Alafasy (Fajr adhan)', mz_zahrani: 'Mansour Al-Zahrani', mz_qatami: 'Nasser Al-Qatami', mz_filkawi: 'Yasser Al-Filkawi', mz_ali_mulla: 'Ali Mulla (Makkah adhan)', mz_minshawi: 'Mohamed Siddiq El-Minshawi',
+ credP: 'Adhan recordings come from publicly shared collections online. Rights belong to their owners and muezzins. Used here for personal alerts only. Aaqib Azeez, Sabah Fakhri, Short adhan and Mosque adhan are from Wikimedia Commons (Aaqib Azeez: CC BY-SA 4.0, Sabah Fakhri: public domain, the other two: CC0).',
+ mz_afasy: 'Mishary Alafasy', mz_afasy_fajr: 'Mishary Alafasy (Fajr adhan)', mz_zahrani: 'Mansour Al-Zahrani', mz_qatami: 'Nasser Al-Qatami', mz_filkawi: 'Yasser Al-Filkawi', mz_ali_mulla: 'Ali Mulla (Makkah adhan)', mz_minshawi: 'Mohamed Siddiq El-Minshawi', mz_azeez: 'Aaqib Azeez', mz_fakhri: 'Sabah Fakhri', mz_shortadhan: 'Short adhan', mz_masjid: 'Mosque adhan',
  mz_abdulbasit: 'Abdul Basit Abdus Samad', mz_abdulbasit_fajr: 'Abdul Basit Abdus Samad (Fajr)', mz_haram: 'Masjid al-Haram adhan (Makkah)', mz_haram_fajr: 'Masjid al-Haram adhan (Fajr)', mz_madani: 'Masjid an-Nabawi adhan (Madinah)', mz_madani_fajr: 'Masjid an-Nabawi adhan (Fajr)',
  refMethod: '', dayLabel: '{0}'
 }};
@@ -356,7 +356,7 @@ function unlock() {
   var a = player(); try { a.src = SILENT; curName = ''; var pr = a.play(); if (pr && pr.then) pr.then(function () { if (!playing) a.pause(); }).catch(function () { unlocked = false; }); } catch (e) { unlocked = false; }
 }
 function stopAudio() { clearTimeout(cutTimer); if (P) { try { P.pause(); } catch (e) {} } endPlay(); }
-var MZ = ['afasy', 'afasy_fajr', 'zahrani', 'qatami', 'filkawi', 'ali_mulla', 'minshawi', 'abdulbasit', 'abdulbasit_fajr', 'haram', 'haram_fajr', 'madani', 'madani_fajr'];
+var MZ = ['afasy', 'afasy_fajr', 'zahrani', 'qatami', 'filkawi', 'ali_mulla', 'minshawi', 'abdulbasit', 'abdulbasit_fajr', 'haram', 'haram_fajr', 'madani', 'madani_fajr', 'azeez', 'fakhri', 'shortadhan', 'masjid'];
 function mzForPrayer(k) {
   var id = S.muezzinBy && S.muezzinBy[k];
   if (!id || id === 'default') id = (k === 'fajr' && S.muezzinFajr && S.muezzinFajr !== 'same') ? S.muezzinFajr : S.muezzin;
@@ -402,7 +402,7 @@ function renderStatic() {
 function renderSlides(focusHead) {
   var car = $('#carousel'), loc = getLoc(), html = '';
   var st = state(Date.now());
-  [-1, 0, 1].forEach(function (rel) {
+  [0].forEach(function (rel) {
     var off = dayOffset + rel, r = dayTimes(off, loc), dt = fmtDates(r);
     var label = off === 0 ? t('today') : off === 1 ? t('tomorrow') : off === -1 ? t('yesterday') : '';
     html += '<section class="slide" dir="' + (L() === 'ar' ? 'rtl' : 'ltr') + '" data-off="' + off + '" data-rel="' + rel + '"' + (rel !== 0 ? ' aria-hidden="true"' : '') + ' aria-label="' + esc(dt.g) + '">';
@@ -572,11 +572,28 @@ function mqBack() {
   return false;
 }
 window.__mqBack = mqBack;
-window.__mqSwipe = function (dir) {
+function swipeDay(dir) {
+  // dir = the way the fingers moved: 'left' or 'right' (or 'next'/'prev').
+  // Arabic: fingers right-to-left = previous day, left-to-right = next day.
+  // Other languages: fingers right-to-left = next day, left-to-right = previous day.
   if ($('#p-times').hidden || !$('#p-prayer').hidden) return false;
   var rtl = L() === 'ar', nx = dir === 'next' ? true : dir === 'prev' ? false : (rtl ? dir === 'right' : dir === 'left');
   goDay(dayOffset + (nx ? 1 : -1), true); return true;
-};
+}
+window.__mqSwipe = swipeDay;
+window.__mqSwipeDir = function (dir) { var rtl = L() === 'ar'; return dir === 'next' ? 1 : dir === 'prev' ? -1 : (rtl ? (dir === 'right' ? 1 : -1) : (dir === 'left' ? 1 : -1)); };
+(function () {
+  var x0 = 0, y0 = 0, t0 = 0, on = false;
+  var host = document.getElementById('p-times');
+  host.addEventListener('touchstart', function (e) { if (e.touches.length !== 1) { on = false; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); on = true; }, { passive: true });
+  host.addEventListener('touchmove', function (e) { if (!on || !e.touches[0]) return; var mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0; if (Math.abs(mx) > 12 && Math.abs(mx) > Math.abs(my) && e.cancelable) e.preventDefault(); }, { passive: false });
+  host.addEventListener('touchend', function (e) {
+    if (!on) return; on = false; var c = e.changedTouches[0]; if (!c) return;
+    var dx = c.clientX - x0, dy = c.clientY - y0;
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.4 || Date.now() - t0 > 900) return;
+    swipeDay(dx < 0 ? 'left' : 'right');
+  }, { passive: true });
+})();
 
 /* ---------- qibla ---------- */
 var Q = { on: false, h: null, smooth: null, handler: null, tickT: null, alignedSince: 0, armed: true, lastSpoken: -999, lastSpokeT: 0, gotSensor: false, noSensorT: null, bearing: 0 };
