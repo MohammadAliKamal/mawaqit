@@ -109,15 +109,15 @@ enum Notify {
 
     private static func sound(for key: String) -> UNNotificationSound {
         if key == "beep" { return .default }
-        // v2 files: rebuilt clips (build 10); new names bypass any cached sound.
-        if Bundle.main.path(forResource: "\(key)_v2", ofType: "caf") != nil {
-            return UNNotificationSound(named: UNNotificationSoundName("\(key)_v2.caf"))
-        }
+        // v3 files: rebuilt clips (build 11); key already carries kind+version (e.g. afasy_t2_v3).
         if Bundle.main.path(forResource: key, ofType: "caf") != nil {
             return UNNotificationSound(named: UNNotificationSoundName("\(key).caf"))
         }
-        if Bundle.main.path(forResource: "afasy_v2", ofType: "caf") != nil {
-            return UNNotificationSound(named: UNNotificationSoundName("afasy_v2.caf"))
+        if Bundle.main.path(forResource: "\(key)_v3", ofType: "caf") != nil {
+            return UNNotificationSound(named: UNNotificationSoundName("\(key)_v3.caf"))
+        }
+        if Bundle.main.path(forResource: "afasy_t2_v3", ofType: "caf") != nil {
+            return UNNotificationSound(named: UNNotificationSoundName("afasy_t2_v3.caf"))
         }
         return .default
     }

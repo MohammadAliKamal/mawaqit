@@ -92,8 +92,8 @@ ar: {
  plus: 'زيادة دقيقة', minus: 'نقصان دقيقة', minShort: 'د',
  display: 'العرض واللغة', lang: 'اللغة', langAuto: 'حسب الجهاز', langAr: 'العربية', langEn: 'English',
  clock: 'نظام الساعة', c12: '١٢ ساعة', c24: '٢٤ ساعة', hijriAdj: 'تعديل التاريخ الهجري (أيام)',
- alerts: 'الأذان والتنبيهات', alertsOn: 'تشغيل التنبيهات', alertSound: 'صوت أذان الصلوات: تكبير فقط أو أذان كامل',
- as_adhan: 'أذان كامل', as_short: 'أذان قصير (أربع تكبيرات)', as_takbeer: 'تكبير فقط', as_beep: 'نغمة هادئة', as_none: 'بدون صوت',
+ alerts: 'الأذان والتنبيهات', alertsOn: 'تشغيل التنبيهات', alertSound: 'صوت تنبيه الصلوات: تكبيرتان أو أربع تكبيرات',
+ as_t4: 'أربع تكبيرات', as_t2: 'تكبيرتان', as_takbeer: 'تكبير فقط', as_beep: 'نغمة هادئة', as_none: 'بدون صوت',
  alertsWhich: 'الصلوات التي ينبّه لها', notifPerm: 'السماح بإشعارات النظام', notifGranted: 'إشعارات النظام مسموحة', notifDenied: 'إشعارات النظام ممنوعة من إعدادات الجهاز', notifUnsupported: 'الجهاز لا يدعم الإشعارات هنا',
  test: 'جرّب الصوت', alertNote: 'تنبيه الأذان يعمل ما دام التطبيق مفتوحا أو شغّالا في الخلفية. آيفون لا يسمح لتطبيقات الويب بالعمل والشاشة مقفلة.',
  stopAdhan: 'إيقاف الأذان', nTest: 'اختبار التنبيه (يرن بعد دقيقة)', nTestSet: 'سيرن التنبيه بعد دقيقة، يمكنك إغلاق التطبيق وقفل الشاشة', nNotif: 'السماح بالإشعارات', nBatt: 'السماح للتطبيق بالعمل في الخلفية (البطارية)', nWarn: 'تنبيه: لكي يرن الأذان والتطبيق مغلق: {0}', nNo1: 'الإشعارات متوقفة', nNo2: 'البطارية تقيّد التطبيق', timeFor: 'حان الآن موعد صلاة {0}', timeForSun: 'حان الآن موعد {0}',
@@ -139,8 +139,8 @@ en: {
  plus: 'Add one minute', minus: 'Subtract one minute', minShort: 'min',
  display: 'Display and language', lang: 'Language', langAuto: 'Follow device', langAr: 'العربية', langEn: 'English',
  clock: 'Clock', c12: '12 hour', c24: '24 hour', hijriAdj: 'Hijri date adjustment (days)',
- alerts: 'Adhan and alerts', alertsOn: 'Alerts on', alertSound: 'Prayer alert sound: takbeer only or full adhan',
- as_adhan: 'Full adhan', as_short: 'Short adhan (4 takbeers)', as_takbeer: 'Takbeer only', as_beep: 'Soft tone', as_none: 'Silent',
+ alerts: 'Adhan and alerts', alertsOn: 'Alerts on', alertSound: 'Prayer alert sound: two or four takbeers',
+ as_t4: 'Four takbeers', as_t2: 'Two takbeers', as_takbeer: 'Takbeer only', as_beep: 'Soft tone', as_none: 'Silent',
  alertsWhich: 'Prayers to alert for', notifPerm: 'Allow system notifications', notifGranted: 'System notifications allowed', notifDenied: 'System notifications are blocked in device settings', notifUnsupported: 'Notifications are not supported here',
  test: 'Test sound', alertNote: 'Adhan alerts work while the app is open or running in the background. iPhone does not let web apps run while the screen is locked.',
  stopAdhan: 'Stop adhan', nTest: 'Test alert (rings in 1 minute)', nTestSet: 'The alert will ring in one minute. You can close the app and lock the screen.', nNotif: 'Allow notifications', nBatt: 'Let the app run in the background (battery)', nWarn: 'To hear the adhan while the app is closed: {0}', nNo1: 'notifications are off', nNo2: 'battery restricts the app', timeFor: 'It is time for {0}', timeForSun: 'It is time for {0}',
@@ -172,7 +172,7 @@ var DEF = {
   offsets: { fajr: 0, sunrise: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 },
   locMode: 'auto', city: 'kuwait', lat: 29.3759, lon: 47.9774, place: '', lastLoc: null,
   hour12: true, hijriAdj: 0,
-  alertsOn: true, alertSound: 'adhan', alertFor: { fajr: true, sunrise: false, dhuhr: true, asr: true, maghrib: true, isha: true },
+  alertsOn: true, alertSound: 't4', alertFor: { fajr: true, sunrise: false, dhuhr: true, asr: true, maghrib: true, isha: true },
   muezzin: 'afasy', muezzinFajr: 'same', muezzinBy: { fajr: 'default', dhuhr: 'default', asr: 'default', maghrib: 'default', isha: 'default' }, alignSound: 'takbeer', vibrate: true, guide: true,
   compassAdj: 0, sfx: true, vol: 0.6, tapSound: 'soft'
 };
@@ -180,12 +180,14 @@ var S = load();
 function load() {
   var s;
   try { s = JSON.parse(localStorage.getItem('mq.settings') || '{}'); } catch (e) { s = {}; }
-  return merge(JSON.parse(JSON.stringify(DEF)), s);
+  var out = merge(JSON.parse(JSON.stringify(DEF)), s);
+  if (out.alertSound === 'adhan') out.alertSound = 't4'; else if (out.alertSound === 'short') out.alertSound = 't2';
+  return out;
 }
 function merge(a, b) { for (var k in b) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else a[k] = b[k]; } return a; }
 function save() { try { localStorage.setItem('mq.settings', JSON.stringify(S)); } catch (e) {} nativeSync(); }
 /* Native app bridge: real alarms scheduled by the app, Android (window.MQA) and iOS (webkit message handler), work when closed */
-var NA = null, syncT = null, IOS = false, NATIVE_MZ = ['afasy', 'afasy_fajr', 'abdulbasit', 'abdulbasit_fajr', 'haram', 'haram_fajr', 'madani', 'madani_fajr'];
+var NA = null, syncT = null, IOS = false, NATIVE_MZ = ['afasy', 'afasy_fajr', 'zahrani', 'qatami', 'filkawi', 'ali_mulla', 'minshawi', 'abdulbasit', 'abdulbasit_fajr', 'haram', 'haram_fajr', 'madani', 'madani_fajr', 'azeez', 'fakhri', 'masjid'];
 if (window.MQA) NA = window.MQA;
 else if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.MQA) {
   IOS = true;
@@ -201,7 +203,7 @@ else if (window.webkit && window.webkit.messageHandlers && window.webkit.message
 }
 function nativeSound(k) {
   var snd = S.alertSound;
-  if (snd === 'adhan') { if (k === 'sunrise') return 'adhan_short'; var f = mzForPrayer(k), NM = IOS ? MZ : NATIVE_MZ; return NM.indexOf(f) >= 0 ? f : (k === 'fajr' ? 'afasy_fajr' : 'afasy'); }
+  if (snd === 't4' || snd === 't2') { if (k === 'sunrise') return 'adhan_short'; var f = mzForPrayer(k), NM = IOS ? MZ : NATIVE_MZ; if (NM.indexOf(f) < 0) f = (k === 'fajr' ? 'afasy_fajr' : 'afasy'); if (snd === 't4' && MZ_NO_T4.indexOf(f) >= 0) snd = 't2'; return f + '_' + snd + '_v3'; }
   if (snd === 'short') return 'adhan_short'; if (snd === 'takbeer') return 'takbeer'; if (snd === 'beep') return 'beep'; return 'none';
 }
 function nativeSync() { if (!NA) return; clearTimeout(syncT); syncT = setTimeout(doSync, 500); }
@@ -367,14 +369,16 @@ function unlock() {
   var a = player(); try { a.src = SILENT; curName = ''; var pr = a.play(); if (pr && pr.then) pr.then(function () { if (!playing) a.pause(); }).catch(function () { unlocked = false; }); } catch (e) { unlocked = false; }
 }
 function stopAudio() { clearTimeout(cutTimer); if (P) { try { P.pause(); } catch (e) {} } endPlay(); }
-var MZ = ['afasy', 'afasy_fajr', 'zahrani', 'qatami', 'filkawi', 'ali_mulla', 'minshawi', 'abdulbasit', 'abdulbasit_fajr', 'haram', 'haram_fajr', 'madani', 'madani_fajr', 'azeez', 'fakhri', 'masjid'];
+var MZ = ['haram', 'haram_fajr', 'madani', 'madani_fajr', 'masjid', 'fakhri', 'azeez', 'abdulbasit', 'abdulbasit_fajr', 'ali_mulla', 'minshawi', 'afasy', 'afasy_fajr', 'zahrani', 'qatami', 'filkawi'];
+// afasy recordings open with only 2 takbirs; no clean 4-takbir Afasy source yet, so t4 falls back to t2 for those two voices
+var MZ_NO_T4 = ['afasy', 'afasy_fajr'];
 function mzForPrayer(k) {
   var id = S.muezzinBy && S.muezzinBy[k];
   if (!id || id === 'default') id = (k === 'fajr' && S.muezzinFajr && S.muezzinFajr !== 'same') ? S.muezzinFajr : S.muezzin;
   if (MZ.indexOf(id) < 0) id = 'afasy';
   return id;
 }
-function mzFile(k) { return 'm/' + mzForPrayer(k); }
+function mzClip(k, kind) { var id = mzForPrayer(k); if (kind === 't4' && MZ_NO_T4.indexOf(id) >= 0) kind = 't2'; return 'm/' + id + '_' + kind + '_v3'; }
 function playFile(n, vol, maxSec, cb) {
   stopAudio(); var a = player(); ac();
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
@@ -501,7 +505,7 @@ function fireAlert(k, r) {
   var nm = pName(k, r && r.y, r && r.m, r && r.d), msg = k === 'sunrise' ? t('timeForSun', nm) : t('timeFor', nm);
   $('#alertText').textContent = msg; $('#alert').hidden = false;
   var snd = S.alertSound;
-  if (snd === 'adhan') { if (k === 'sunrise') playFile('adhan-short', 1); else playFile(mzFile(k), 1); } else if (snd === 'short') playFile('adhan-short', 1); else if (snd === 'takbeer') playFile('takbeer', 1); else if (snd === 'beep') { chime(); } 
+  if (snd === 't4' || snd === 't2') { if (k === 'sunrise') playFile('adhan-short', 1); else playFile(mzClip(k, snd), 1); } else if (snd === 'takbeer') playFile('takbeer', 1); else if (snd === 'beep') { chime(); } 
   if (snd === 'none' || snd === 'beep') setTimeout(function () { if (!playing) $('#alert').hidden = true; }, 12000);
   announce(msg);
   if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) navigator.serviceWorker.ready.then(function (reg) { reg.showNotification(t('app'), { body: msg, tag: 'mq-' + k, lang: L() }); }).catch(function () {});
@@ -540,10 +544,10 @@ function mzPickerRows(g, list, cur, onPick) {
     if (pb) pb.addEventListener('click', function () {
       unlock();
       var reset = function () { pb.dataset.on = ''; pb.textContent = t('mzPlay'); pb.setAttribute('aria-label', t('mzPlay') + ': ' + nm); };
-      if (playing === 'm/' + id && pb.dataset.on === '1') { stopAudio(); return; }
+      if (playing === 'm/' + id + '_t2_v3' && pb.dataset.on === '1') { stopAudio(); return; }
       [].forEach.call(g.querySelectorAll('.mzp'), function (x) { x.dataset.on = ''; x.textContent = t('mzPlay'); });
       pb.dataset.on = '1'; pb.textContent = t('mzStop'); pb.setAttribute('aria-label', t('mzStop') + ': ' + nm);
-      playFile('m/' + id, 1, 20, reset);
+      playFile('m/' + id + '_t2_v3', 1, 22, reset);
     });
   });
 }
@@ -780,7 +784,7 @@ function buildSettings(focusId, page) {
   // alerts
   group(t('alerts'));
   toggle('s-alerts', t('alertsOn'), S.alertsOn, function (v) { S.alertsOn = v; save(); });
-  select('s-asnd', t('alertSound'), [['adhan', t('as_adhan')], ['short', t('as_short')], ['takbeer', t('as_takbeer')], ['beep', t('as_beep')], ['none', t('as_none')]], S.alertSound, function (v) { S.alertSound = v; save(); });
+  select('s-asnd', t('alertSound'), [['t4', t('as_t4')], ['t2', t('as_t2')], ['takbeer', t('as_takbeer')], ['beep', t('as_beep')], ['none', t('as_none')]], S.alertSound, function (v) { S.alertSound = v; save(); });
   PN.forEach(function (k) { toggle('s-af-' + k, t('alertsWhich') + ': ' + t(k), S.alertFor[k], function (v) { S.alertFor[k] = v; save(); }); });
   if (NA) {
     button('s-atest', t('nTest'), function () { try { NA.testAlarm(nativeSound('dhuhr'), t('app'), t('timeFor', t('dhuhr'))); } catch (e) {} announce(t('nTestSet')); });
