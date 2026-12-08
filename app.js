@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VERSION = '24';
+var VERSION = '25';
 var $ = function (s) { return document.querySelector(s); };
 var PN = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
@@ -71,7 +71,7 @@ var METHOD_LIST = [
 /* ---------- strings ---------- */
 var I = {
 ar: {
- app: 'مواقيت', skip: 'تخطّي إلى المحتوى', t_times: 'المواقيت', t_qibla: 'القبلة', t_settings: 'الإعدادات',
+ app: 'مواقيت', t_times: 'المواقيت', t_qibla: 'القبلة', t_settings: 'الإعدادات',
  fajr: 'الفجر', sunrise: 'الشروق', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء', jumuah: 'الجمعة',
  current: 'الحالية', next: 'القادمة', nextPrayer: 'الصلاة القادمة: {0} الساعة {1}', remain: 'باقي {0}',
  elNow: 'حان وقت الأذان الآن', el1: 'مضى على الأذان دقيقة', el2: 'مضى على الأذان دقيقتان', elN: 'مضى على الأذان {0} دقائق', elM: 'مضى على الأذان {0} دقيقة', elLbl: 'أذان {0} الساعة {1}',
@@ -118,7 +118,7 @@ ar: {
  refMethod: 'مرجع الحساب: الزوايا القياسية للطريقة المختارة. تحقق من تقويم بلدك.', dayLabel: '{0}'
 },
 en: {
- app: 'Mawaqit', skip: 'Skip to content', t_times: 'Prayer times', t_qibla: 'Qibla', t_settings: 'Settings',
+ app: 'Mawaqit', t_times: 'Prayer times', t_qibla: 'Qibla', t_settings: 'Settings',
  fajr: 'Fajr', sunrise: 'Shurooq (sunrise)', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha', jumuah: 'Jumu\u02bfah',
  current: 'Current', next: 'Next', nextPrayer: 'Next: {0} at {1}', remain: '{0} remaining',
  elNow: 'Adhan time now', el1: 'Adhan was 1 minute ago', el2: 'Adhan was 2 minutes ago', elN: 'Adhan was {0} minutes ago', elM: 'Adhan was {0} minutes ago', elLbl: '{0} adhan at {1}',
@@ -406,7 +406,7 @@ var dayOffset = 0, settleTimer = null, building = false;
 function pad() {}
 function renderStatic() {
   var lg = L(); document.documentElement.lang = lg; document.documentElement.dir = lg === 'ar' ? 'rtl' : 'ltr';
-  document.title = t('app'); $('#appTitle').textContent = t('app'); $('#skip').textContent = t('skip');
+  document.title = t('app'); $('#appTitle').textContent = t('app');
   $('#lb-times').textContent = t('t_times'); $('#lb-qibla').textContent = t('t_qibla'); $('#lb-settings').textContent = t('t_settings');
   $('#todayBtn').textContent = t('backToday');
   $('#carousel').setAttribute('dir', lg === 'ar' ? 'rtl' : 'ltr');
@@ -516,6 +516,7 @@ var TABS = ['times', 'qibla', 'settings'];
 function showTab(id, focusTab) {
   $('#p-prayer').hidden = true; mzPrayer = null;
   TABS.forEach(function (n) { var sel = n === id; $('#t-' + n).setAttribute('aria-selected', sel); $('#t-' + n).tabIndex = sel ? 0 : -1; $('#p-' + n).hidden = !sel; });
+  var tp = document.querySelector('header.top'); if (tp) tp.hidden = id !== 'times';
   if (id !== 'qibla') qStop(true); else qInit();
   if (id === 'settings') buildSettings(); if (focusTab) $('#t-' + id).focus();
   tap('tab');
@@ -580,10 +581,9 @@ function mqBack() {
   if (!$('#p-prayer').hidden) { closeMzPage(); return true; }
   if (!$('#p-settings').hidden) {
     if (sPage) { var cur = sPage; buildSettings(null, null); var f = document.getElementById('m-' + cur); if (f) f.focus(); window.scrollTo(0, 0); }
-    else showTab('times', true);
     return true;
   }
-  if (!$('#p-qibla').hidden) { showTab('times', true); return true; }
+  if (!$('#p-qibla').hidden) return true;
   return false;
 }
 window.__mqBack = mqBack;
@@ -848,7 +848,6 @@ document.addEventListener('touchstart', unlock, { once: true, passive: true });
 $('#alertStop').addEventListener('click', stopAudio);
 $('#todayBtn').addEventListener('click', function () { goDay(0, true); announce(t('today')); });
 $('#cityBtn').addEventListener('click', function () { showTab('settings'); setTimeout(function () { var f = $('#s-locmode'); if (f) f.focus(); }, 50); });
-$('#skip').addEventListener('click', function (e) { e.preventDefault(); $('#main').focus(); });
 $('#carousel').addEventListener('scroll', function () { clearTimeout(settleTimer); settleTimer = setTimeout(settle, 130); }, { passive: true });
 $('#carousel').addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button.pr'); if (b) openMzPage(b.dataset.k); });
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && mqBack()) e.preventDefault(); });

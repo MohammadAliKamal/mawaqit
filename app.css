@@ -4,10 +4,9 @@
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--fg);font:17px/1.5 -apple-system,"SF Arabic","Segoe UI",Tahoma,Roboto,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden;overscroll-behavior-x:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 .sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.skip{position:absolute;top:-60px;inset-inline-start:8px;background:var(--pri);color:var(--onpri);padding:10px 14px;border-radius:8px;z-index:50}
-.skip:focus{top:8px}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 button{font:inherit;color:inherit;cursor:pointer}
+.top[hidden]{display:none}
 .top{background:var(--pri2);color:#fff;padding:8px 16px;text-align:center}
 .top h1{margin:0;font-size:1.1rem;font-weight:700}
 main{flex:1;min-height:0;display:flex;flex-direction:column;outline:none}
