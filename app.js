@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VERSION = '27';
+var VERSION = '28';
 var $ = function (s) { return document.querySelector(s); };
 var PN = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
@@ -516,13 +516,35 @@ function fireAlert(k, r) {
 /* ---------- tabs ---------- */
 /* On an inner page the tab bar is hidden from screen readers, so swiping past the last item stops there.
    Go back (top of the page) to reach the tab bar again. Sighted users can still tap the tabs. */
-function syncTabsAccess() {
+var tabsWasInner = null, tabsFix = 0;
+function setTabsAccess() {
   var inner = !$('#p-prayer').hidden || (!$('#p-settings').hidden && !!sPage);
   var nav = $('#tabs');
   if (inner) nav.setAttribute('aria-hidden', 'true'); else nav.removeAttribute('aria-hidden');
   [].forEach.call(nav.querySelectorAll('button'), function (b) {
     if (inner) b.setAttribute('tabindex', '-1'); else b.tabIndex = b.getAttribute('aria-selected') === 'true' ? 0 : -1;
   });
+  return inner;
+}
+// VoiceOver on iOS keeps a stale accessibility tree after aria-hidden is removed, so the tab bar stayed unreachable.
+// On restore, detach and re-insert the nav (forces a fresh tree) now and again shortly after.
+function refreshTabsTree() {
+  var nav = $('#tabs'); if (!nav || !nav.parentNode) return;
+  if (!setTabsAccess()) {
+    var par = nav.parentNode, nx = nav.nextSibling;
+    par.removeChild(nav); par.insertBefore(nav, nx);
+    setTabsAccess();
+  }
+}
+function syncTabsAccess() {
+  var inner = setTabsAccess();
+  if (tabsWasInner === true && !inner) {
+    refreshTabsTree();
+    var my = ++tabsFix;
+    setTimeout(function () { if (my === tabsFix) refreshTabsTree(); }, 150);
+    setTimeout(function () { if (my === tabsFix) refreshTabsTree(); }, 600);
+  }
+  tabsWasInner = inner;
 }
 var TABS = ['times', 'qibla', 'settings'];
 function showTab(id, focusTab) {
@@ -754,6 +776,7 @@ function buildSettings(focusId, page) {
     var ml = el('<nav class="smenu" aria-label="' + esc(t('settingsT')) + '"></nav>'); B.appendChild(ml);
     [['loc', t('loc')], ['calc', t('calc')], ['offsets', t('offsets')], ['alerts', t('alerts')], ['muezzin', t('muezzinT')], ['qibla', t('qs')], ['sounds', t('sounds')], ['display', t('display')], ['about', t('about')]].forEach(function (p) { var b = el('<button type="button" class="btn menu" id="m-' + p[0] + '"><span>' + esc(p[1]) + '</span><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'); ml.appendChild(b); b.addEventListener('click', function () { tap(); buildSettings(null, p[0]); var hh = $('#sub-h'); if (hh) hh.focus(); window.scrollTo(0, 0); }); });
     B.appendChild(el('<p class="hint" id="verLine">' + esc(t('verH') + ': ' + nd(VERSION)) + '</p>'));
+    syncTabsAccess();
     if (focusId) { var f0 = document.getElementById(focusId); if (f0) f0.focus(); }
     return;
   }
