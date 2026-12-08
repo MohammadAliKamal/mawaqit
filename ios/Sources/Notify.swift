@@ -107,17 +107,8 @@ enum Notify {
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: trigger), withCompletionHandler: nil)
     }
 
-    private static func sound(for requestedKey: String) -> UNNotificationSound {
-        if requestedKey == "beep" { return .default }
-        // iOS cuts a notification sound that runs near 30 seconds, and the 4-takbir clips run up to 29 seconds.
-        // Notifications use the shorter 2-takbir clip (20 seconds or less); the full clip still plays inside the app.
-        var key = requestedKey
-        if key.contains("_t4") {
-            let short = key.replacingOccurrences(of: "_t4", with: "_t2")
-            if Bundle.main.path(forResource: short, ofType: "caf") != nil || Bundle.main.path(forResource: "\(short)_v3", ofType: "caf") != nil {
-                key = short
-            }
-        }
+    private static func sound(for key: String) -> UNNotificationSound {
+        if key == "beep" { return .default }
         // v3 files: rebuilt clips (build 11); key already carries kind+version (e.g. afasy_t2_v3).
         if Bundle.main.path(forResource: key, ofType: "caf") != nil {
             return UNNotificationSound(named: UNNotificationSoundName("\(key).caf"))
