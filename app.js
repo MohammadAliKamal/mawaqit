@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VERSION = '26';
+var VERSION = '27';
 var $ = function (s) { return document.querySelector(s); };
 var PN = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
@@ -111,9 +111,9 @@ ar: {
  dev: 'المطوّر: محمد علي كمال', telegram: 'تيليجرام', github: 'جيت هب', email: 'البريد الإلكتروني', version: 'الإصدار {0}',
  settingsT: 'الإعدادات', back: 'رجوع إلى قائمة الإعدادات', menuHint: 'اختر قسما لفتحه',
  muezzinT: 'صوت المؤذن', mzPick: 'اختر المؤذن', mzFajrL: 'مؤذن الفجر', mzSame: 'نفس المؤذن', mzPlay: 'تشغيل', mzStop: 'إيقاف', mzNote: 'يُحمَّل صوت المؤذن عند أول استماع ثم يُحفظ في جهازك ويعمل بدون إنترنت. الاستماع هنا مقطع قصير فقط.',
- aboutBio: 'نبذة', devH: 'المطوّر', devName: 'محمد علي كمال', accH: 'حساباتي', verH: 'الإصدار', credH: 'مصادر الأصوات',
- credP: 'تسجيلات الأذان مأخوذة من مجموعات منشورة علنيا على الإنترنت، وحقوقها لأصحابها ولمؤذنيها. تُستعمل هنا للتنبيه الشخصي فقط. أذان عاقب عزيز وصباح فخري وأذان مسجد من ويكيميديا كومنز (عاقب عزيز: CC BY-SA 4.0، صباح فخري: ملك عام، أذان مسجد: CC0).',
- mz_afasy: 'مشاري العفاسي', mz_afasy_fajr: 'مشاري العفاسي (أذان الفجر)', mz_zahrani: 'منصور الزهراني', mz_qatami: 'ناصر القطامي', mz_filkawi: 'ياسر الفيلكاوي', mz_ali_mulla: 'علي ملا (أذان مكة)', mz_minshawi: 'محمد صديق المنشاوي', mz_azeez: 'عاقب عزيز', mz_fakhri: 'صباح فخري', mz_masjid: 'أذان مسجد',
+ aboutBio: 'نبذة', devH: 'المطوّر', devName: 'محمد علي كمال', accH: 'حساباتي', verH: 'الإصدار',
+
+ mz_afasy: 'مشاري العفاسي', mz_afasy_fajr: 'مشاري العفاسي (أذان الفجر)', mz_zahrani: 'منصور الزهراني', mz_qatami: 'ناصر القطامي', mz_filkawi: 'ياسر الفيلكاوي', mz_ali_mulla: 'علي ملا (أذان مكة)', mz_minshawi: 'محمد صديق المنشاوي',
  mz_abdulbasit: 'عبد الباسط عبد الصمد', mz_abdulbasit_fajr: 'عبد الباسط عبد الصمد (أذان الفجر)', mz_haram: 'أذان الحرم المكي', mz_haram_fajr: 'أذان الحرم المكي (الفجر)', mz_madani: 'أذان المسجد النبوي', mz_madani_fajr: 'أذان المسجد النبوي (الفجر)',
  refMethod: 'مرجع الحساب: الزوايا القياسية للطريقة المختارة. تحقق من تقويم بلدك.', dayLabel: '{0}'
 },
@@ -158,9 +158,9 @@ en: {
  dev: 'Developer: Mohammad Ali Kamal', telegram: 'Telegram', github: 'GitHub', email: 'Email', version: 'Version {0}',
  settingsT: 'Settings', back: 'Back to settings menu', menuHint: 'Choose a section to open it',
  muezzinT: 'Muezzin voice', mzPick: 'Choose the muezzin', mzFajrL: 'Fajr muezzin', mzSame: 'Same muezzin', mzPlay: 'Play', mzStop: 'Stop', mzNote: 'A muezzin voice downloads the first time you listen, then is kept on your device and works offline. Listening here plays a short clip only.',
- aboutBio: 'About', devH: 'Developer', devName: 'Mohammad Ali Kamal', accH: 'My accounts', verH: 'Version', credH: 'Audio sources',
- credP: 'Adhan recordings come from publicly shared collections online. Rights belong to their owners and muezzins. Used here for personal alerts only. Aaqib Azeez, Sabah Fakhri and Mosque adhan are from Wikimedia Commons (Aaqib Azeez: CC BY-SA 4.0, Sabah Fakhri: public domain, Mosque adhan: CC0).',
- mz_afasy: 'Mishary Alafasy', mz_afasy_fajr: 'Mishary Alafasy (Fajr adhan)', mz_zahrani: 'Mansour Al-Zahrani', mz_qatami: 'Nasser Al-Qatami', mz_filkawi: 'Yasser Al-Filkawi', mz_ali_mulla: 'Ali Mulla (Makkah adhan)', mz_minshawi: 'Mohamed Siddiq El-Minshawi', mz_azeez: 'Aaqib Azeez', mz_fakhri: 'Sabah Fakhri', mz_masjid: 'Mosque adhan',
+ aboutBio: 'About', devH: 'Developer', devName: 'Mohammad Ali Kamal', accH: 'My accounts', verH: 'Version',
+
+ mz_afasy: 'Mishary Alafasy', mz_afasy_fajr: 'Mishary Alafasy (Fajr adhan)', mz_zahrani: 'Mansour Al-Zahrani', mz_qatami: 'Nasser Al-Qatami', mz_filkawi: 'Yasser Al-Filkawi', mz_ali_mulla: 'Ali Mulla (Makkah adhan)', mz_minshawi: 'Mohamed Siddiq El-Minshawi',
  mz_abdulbasit: 'Abdul Basit Abdus Samad', mz_abdulbasit_fajr: 'Abdul Basit Abdus Samad (Fajr)', mz_haram: 'Masjid al-Haram adhan (Makkah)', mz_haram_fajr: 'Masjid al-Haram adhan (Fajr)', mz_madani: 'Masjid an-Nabawi adhan (Madinah)', mz_madani_fajr: 'Masjid an-Nabawi adhan (Fajr)',
  refMethod: '', dayLabel: '{0}'
 }};
@@ -187,7 +187,7 @@ function load() {
 function merge(a, b) { for (var k in b) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else a[k] = b[k]; } return a; }
 function save() { try { localStorage.setItem('mq.settings', JSON.stringify(S)); } catch (e) {} nativeSync(); }
 /* Native app bridge: real alarms scheduled by the app, Android (window.MQA) and iOS (webkit message handler), work when closed */
-var NA = null, syncT = null, IOS = false, NATIVE_MZ = ['afasy', 'afasy_fajr', 'zahrani', 'qatami', 'filkawi', 'ali_mulla', 'minshawi', 'abdulbasit', 'abdulbasit_fajr', 'haram', 'haram_fajr', 'madani', 'madani_fajr', 'azeez', 'fakhri', 'masjid'];
+var NA = null, syncT = null, IOS = false, NATIVE_MZ = ['afasy', 'afasy_fajr', 'zahrani', 'qatami', 'filkawi', 'ali_mulla', 'minshawi', 'abdulbasit', 'abdulbasit_fajr', 'haram', 'haram_fajr', 'madani', 'madani_fajr'];
 if (window.MQA) NA = window.MQA;
 else if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.MQA) {
   IOS = true;
@@ -369,9 +369,11 @@ function unlock() {
   var a = player(); try { a.src = SILENT; curName = ''; var pr = a.play(); if (pr && pr.then) pr.then(function () { if (!playing) a.pause(); }).catch(function () { unlocked = false; }); } catch (e) { unlocked = false; }
 }
 function stopAudio() { clearTimeout(cutTimer); if (P) { try { P.pause(); } catch (e) {} } endPlay(); }
-var MZ = ['haram', 'haram_fajr', 'madani', 'madani_fajr', 'masjid', 'fakhri', 'azeez', 'abdulbasit', 'abdulbasit_fajr', 'ali_mulla', 'minshawi', 'afasy', 'afasy_fajr', 'zahrani', 'qatami', 'filkawi'];
+var MZ = ['haram', 'haram_fajr', 'madani', 'madani_fajr', 'abdulbasit', 'abdulbasit_fajr', 'ali_mulla', 'minshawi', 'afasy', 'afasy_fajr', 'zahrani', 'qatami', 'filkawi'];
 // afasy recordings open with only 2 takbirs; no clean 4-takbir Afasy source yet, so t4 falls back to t2 for those two voices
 var MZ_NO_T4 = ['afasy', 'afasy_fajr'];
+// removed muezzins (azeez, fakhri, masjid): fall back cleanly for anyone who had picked one
+(function () { var ch = false; if (MZ.indexOf(S.muezzin) < 0) { S.muezzin = 'afasy'; ch = true; } if (S.muezzinFajr && S.muezzinFajr !== 'same' && MZ.indexOf(S.muezzinFajr) < 0) { S.muezzinFajr = 'same'; ch = true; } if (S.muezzinBy) Object.keys(S.muezzinBy).forEach(function (k) { var v = S.muezzinBy[k]; if (v && v !== 'default' && MZ.indexOf(v) < 0) { S.muezzinBy[k] = 'default'; ch = true; } }); if (ch) { try { save(); } catch (e) {} } })();
 function mzForPrayer(k) {
   var id = S.muezzinBy && S.muezzinBy[k];
   if (!id || id === 'default') id = (k === 'fajr' && S.muezzinFajr && S.muezzinFajr !== 'same') ? S.muezzinFajr : S.muezzin;
@@ -847,7 +849,6 @@ function buildSettings(focusId, page) {
   g.appendChild(el('<p><a href="https://github.com/MohammadAliKamal" target="_blank" rel="noopener">' + esc(t('github')) + '</a></p>'));
   g.appendChild(el('<p><a href="mailto:dr.mohammad.ali.kamal@gmail.com">' + esc(t('email')) + '</a></p>'));
   g.appendChild(el('<h4>' + esc(t('verH')) + '</h4>')); g.appendChild(el('<p>' + esc(nd(VERSION)) + '</p>'));
-  g.appendChild(el('<h4>' + esc(t('credH')) + '</h4>')); g.appendChild(el('<p class="hint" style="text-align:start;margin:0">' + esc(t('credP')) + '</p>'));
   }
   syncTabsAccess();
   if (focusId) { var f = document.getElementById(focusId); if (f) f.focus(); }
