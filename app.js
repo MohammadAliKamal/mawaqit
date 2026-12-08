@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VERSION = '25';
+var VERSION = '26';
 var $ = function (s) { return document.querySelector(s); };
 var PN = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
@@ -108,7 +108,7 @@ ar: {
  about: 'عن التطبيق', aboutP1: 'مواقيت: مواقيت الصلاة واتجاه القبلة. تُحسب كل المواقيت داخل جهازك بدون إنترنت وبدون أي مفاتيح.',
  aboutP2: 'كيف تستخدمه: في تبويب المواقيت اسحب في أي مكان لتغيير اليوم. من الإعدادات اختر طريقة الحساب، أو اضبط الفجر والشروق والمغرب والعشاء يدويا، وعدّل الدقائق لكل صلاة.',
  aboutP3: 'التطبيق مصمم ليعمل مع قارئ الشاشة من أول عنصر، ويعرض الشيء نفسه نصا مكتوبا للمبصرين.',
- dev: 'المطوّر: محمد علي كمال', telegram: 'تيليجرام', github: 'جيت هب', version: 'الإصدار {0}',
+ dev: 'المطوّر: محمد علي كمال', telegram: 'تيليجرام', github: 'جيت هب', email: 'البريد الإلكتروني', version: 'الإصدار {0}',
  settingsT: 'الإعدادات', back: 'رجوع إلى قائمة الإعدادات', menuHint: 'اختر قسما لفتحه',
  muezzinT: 'صوت المؤذن', mzPick: 'اختر المؤذن', mzFajrL: 'مؤذن الفجر', mzSame: 'نفس المؤذن', mzPlay: 'تشغيل', mzStop: 'إيقاف', mzNote: 'يُحمَّل صوت المؤذن عند أول استماع ثم يُحفظ في جهازك ويعمل بدون إنترنت. الاستماع هنا مقطع قصير فقط.',
  aboutBio: 'نبذة', devH: 'المطوّر', devName: 'محمد علي كمال', accH: 'حساباتي', verH: 'الإصدار', credH: 'مصادر الأصوات',
@@ -155,7 +155,7 @@ en: {
  about: 'About', aboutP1: 'Mawaqit: prayer times and Qibla direction. All times are calculated on your device with no internet and no keys.',
  aboutP2: 'How to use: on the Prayer times tab swipe anywhere to change the day. In Settings pick a calculation method, or set Fajr, Shurooq, Maghrib and Isha by hand, and adjust minutes for each prayer.',
  aboutP3: 'Built to work with a screen reader from the first element, and shows the same things as written text for sighted users.',
- dev: 'Developer: Mohammad Ali Kamal', telegram: 'Telegram', github: 'GitHub', version: 'Version {0}',
+ dev: 'Developer: Mohammad Ali Kamal', telegram: 'Telegram', github: 'GitHub', email: 'Email', version: 'Version {0}',
  settingsT: 'Settings', back: 'Back to settings menu', menuHint: 'Choose a section to open it',
  muezzinT: 'Muezzin voice', mzPick: 'Choose the muezzin', mzFajrL: 'Fajr muezzin', mzSame: 'Same muezzin', mzPlay: 'Play', mzStop: 'Stop', mzNote: 'A muezzin voice downloads the first time you listen, then is kept on your device and works offline. Listening here plays a short clip only.',
  aboutBio: 'About', devH: 'Developer', devName: 'Mohammad Ali Kamal', accH: 'My accounts', verH: 'Version', credH: 'Audio sources',
@@ -512,13 +512,23 @@ function fireAlert(k, r) {
 }
 
 /* ---------- tabs ---------- */
+/* On an inner page the tab bar is hidden from screen readers, so swiping past the last item stops there.
+   Go back (top of the page) to reach the tab bar again. Sighted users can still tap the tabs. */
+function syncTabsAccess() {
+  var inner = !$('#p-prayer').hidden || (!$('#p-settings').hidden && !!sPage);
+  var nav = $('#tabs');
+  if (inner) nav.setAttribute('aria-hidden', 'true'); else nav.removeAttribute('aria-hidden');
+  [].forEach.call(nav.querySelectorAll('button'), function (b) {
+    if (inner) b.setAttribute('tabindex', '-1'); else b.tabIndex = b.getAttribute('aria-selected') === 'true' ? 0 : -1;
+  });
+}
 var TABS = ['times', 'qibla', 'settings'];
 function showTab(id, focusTab) {
   $('#p-prayer').hidden = true; mzPrayer = null;
   TABS.forEach(function (n) { var sel = n === id; $('#t-' + n).setAttribute('aria-selected', sel); $('#t-' + n).tabIndex = sel ? 0 : -1; $('#p-' + n).hidden = !sel; });
   var tp = document.querySelector('header.top'); if (tp) tp.hidden = id !== 'times';
   if (id !== 'qibla') qStop(true); else qInit();
-  if (id === 'settings') buildSettings(); if (focusTab) $('#t-' + id).focus();
+  if (id === 'settings') buildSettings(); syncTabsAccess(); if (focusTab) $('#t-' + id).focus();
   tap('tab');
 }
 TABS.forEach(function (n, i) {
@@ -558,7 +568,7 @@ var mzPrayer = null;
 function openMzPage(k) {
   mzPrayer = k;
   TABS.forEach(function (n) { $('#p-' + n).hidden = true; });
-  $('#p-prayer').hidden = false;
+  $('#p-prayer').hidden = false; syncTabsAccess();
   var B = $('#prayerBody'); B.innerHTML = '';
   var hd = el('<div class="subhead"><button type="button" class="btn" id="prayer-back">' + esc(t('backTimes')) + '</button><h2 id="prayer-h" tabindex="-1">' + esc(t('mzPerPrayerT', t(k))) + '</h2></div>'); B.appendChild(hd);
   hd.querySelector('button').addEventListener('click', function () { tap(); closeMzPage(); });
@@ -835,9 +845,11 @@ function buildSettings(focusId, page) {
   g.appendChild(el('<h4>' + esc(t('accH')) + '</h4>'));
   g.appendChild(el('<p><a href="https://t.me/Dr_Mohammad_Kamal" target="_blank" rel="noopener">' + esc(t('telegram')) + '</a></p>'));
   g.appendChild(el('<p><a href="https://github.com/MohammadAliKamal" target="_blank" rel="noopener">' + esc(t('github')) + '</a></p>'));
+  g.appendChild(el('<p><a href="mailto:dr.mohammad.ali.kamal@gmail.com">' + esc(t('email')) + '</a></p>'));
   g.appendChild(el('<h4>' + esc(t('verH')) + '</h4>')); g.appendChild(el('<p>' + esc(nd(VERSION)) + '</p>'));
   g.appendChild(el('<h4>' + esc(t('credH')) + '</h4>')); g.appendChild(el('<p class="hint" style="text-align:start;margin:0">' + esc(t('credP')) + '</p>'));
   }
+  syncTabsAccess();
   if (focusId) { var f = document.getElementById(focusId); if (f) f.focus(); }
 }
 function rebuildLocStatus() { var e = $('#locStatus'); if (e) e.textContent = gpsMsg || (getLoc().pending ? t('locDefault') : getLoc().name); }
