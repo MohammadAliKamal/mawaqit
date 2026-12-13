@@ -74,7 +74,7 @@ ar: {
  app: 'مواقيت', t_times: 'المواقيت', t_qibla: 'القبلة', t_settings: 'الإعدادات',
  fajr: 'الفجر', sunrise: 'الشروق', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء', jumuah: 'الجمعة',
  current: 'الحالية', next: 'القادمة', nextPrayer: 'الصلاة القادمة: {0} الساعة {1}', remain: 'باقي {0}',
- elNow: 'حان وقت الأذان الآن', el1: 'مضى على الأذان دقيقة', el2: 'مضى على الأذان دقيقتان', elN: 'مضى على الأذان {0} دقائق', elM: 'مضى على الأذان {0} دقيقة', elLbl: 'أذان {0} الساعة {1}',
+ elNow: 'حان وقت الأذان الآن', elDuration: '{0} مضت على الأذان', elLbl: 'أذان {0} الساعة {1}',
  h: 'ساعة', mnt: 'دقيقة', sec: 'ثانية', and: 'و',
  today: 'اليوم', tomorrow: 'غدا', yesterday: 'أمس', backToday: 'العودة إلى اليوم',
  prevDay: 'اليوم السابق', nextDay: 'اليوم التالي',
@@ -121,7 +121,7 @@ en: {
  app: 'Mawaqit', t_times: 'Prayer times', t_qibla: 'Qibla', t_settings: 'Settings',
  fajr: 'Fajr', sunrise: 'Shurooq (sunrise)', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha', jumuah: 'Jumu\u02bfah',
  current: 'Current', next: 'Next', nextPrayer: 'Next: {0} at {1}', remain: '{0} remaining',
- elNow: 'Adhan time now', el1: 'Adhan was 1 minute ago', el2: 'Adhan was 2 minutes ago', elN: 'Adhan was {0} minutes ago', elM: 'Adhan was {0} minutes ago', elLbl: '{0} adhan at {1}',
+ elNow: 'Adhan time now', elDuration: 'Adhan was {0} ago', elLbl: '{0} adhan at {1}',
  h: 'hours', mnt: 'minutes', sec: 'seconds', and: 'and',
  today: 'Today', tomorrow: 'Tomorrow', yesterday: 'Yesterday', backToday: 'Back to today',
  prevDay: 'Previous day', nextDay: 'Next day',
@@ -464,20 +464,34 @@ function renderHero() {
 }
 function renderAll() { renderStatic(); renderSlides(false); renderHero(); nativeSync(); }
 
+function elapsedAdhanText(ms) {
+  var total = Math.floor(ms / 1000), mins = Math.floor(total / 60), secs = total % 60;
+  if (!total) return t('elNow');
+  if (L() !== 'ar') {
+    var units = [];
+    if (mins) units.push(mins + (mins === 1 ? ' minute' : ' minutes'));
+    units.push(secs + (secs === 1 ? ' second' : ' seconds'));
+    return t('elDuration', units.join(' and '));
+  }
+  var parts = [];
+  if (mins) parts.push(mins === 1 ? 'دقيقة' : mins === 2 ? 'دقيقتان' : nd(mins) + (mins <= 10 ? ' دقائق' : ' دقيقة'));
+  parts.push(secs === 1 ? 'ثانية' : secs === 2 ? 'ثانيتان' : nd(secs) + (secs >= 3 && secs <= 10 ? ' ثوانٍ' : ' ثانية'));
+  return t('elDuration', parts.join(' و'));
+}
 var lastSrMin = -1;
 function tick() {
   if (document.hidden) return;
   var now = Date.now(), st = state(now);
   var el = st.cur && st.cur.k !== 'sunrise' ? now - st.cur.ms : -1;
   if (el >= 0 && el < 21 * 60000) {
-    var mins = Math.floor(el / 60000), ekey = 'e' + mins;
+    var counter = $('#countVis'), txt = elapsedAdhanText(el), ekey = 'e' + st.cur.k + st.cur.ms;
+    counter.classList.add('elapsed');
+    if (counter.textContent !== txt) counter.textContent = txt;
+    if (counter.getAttribute('aria-label') !== txt) counter.setAttribute('aria-label', txt);
     if (ekey !== lastSrMin) {
       lastSrMin = ekey;
-      var txt = mins === 0 ? t('elNow') : mins === 1 ? t('el1') : mins === 2 ? t('el2') : mins <= 10 ? t('elN', nd(mins)) : t('elM', nd(mins));
       var cn = pName(st.cur.k, st.cur.r.y, st.cur.r.m, st.cur.r.d);
-      $('#countVis').textContent = txt; $('#countVis').classList.add('elapsed');
-      var lbl = t('elLbl', cn, fmtTime(st.cur.ms, st.cur.r.tz));
-      $('#nextLabel').textContent = lbl; $('#countVis').setAttribute('aria-label', txt);
+      $('#nextLabel').textContent = t('elLbl', cn, fmtTime(st.cur.ms, st.cur.r.tz));
       var ck = st.cur.k + st.cur.ms; if (ck !== lastCur) { lastCur = ck; renderSlides(false); }
     }
   } else if (st.next) {
