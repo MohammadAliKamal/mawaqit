@@ -105,3 +105,5 @@ input[type=radio]:focus-visible,input[type=checkbox]:focus-visible{outline:3px s
 .ios-ar-device[dir="rtl"] .count.elapsed { padding-inline:0 }
 /* Reserve two lines for the changing elapsed phrase on phone-width screens. */
 @media(max-width:480px){.count.elapsed{min-block-size:2.7em;text-wrap:balance}}
+/* Arabic iPhone: the location button is the left-side exception to RTL. */
+.ios-ar-device[dir="rtl"] .hero .city{display:block;margin-left:0;margin-right:auto}
