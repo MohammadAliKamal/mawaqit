@@ -483,7 +483,7 @@ function tick() {
   if (document.hidden) return;
   var now = Date.now(), st = state(now);
   var el = st.cur && st.cur.k !== 'sunrise' ? now - st.cur.ms : -1;
-  if (el >= 0 && el < 21 * 60000) {
+  if (el >= 0 && el < 30 * 60000) {
     var counter = $('#countVis'), txt = elapsedAdhanText(el), ekey = 'e' + st.cur.k + st.cur.ms;
     counter.classList.add('elapsed');
     if (counter.textContent !== txt) counter.textContent = txt;
