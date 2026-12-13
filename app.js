@@ -222,7 +222,7 @@ function doSync() {
   } catch (e) {}
 }
 
-function L() { if (S.lang === 'ar' || S.lang === 'en') return S.lang; var n = (navigator.language || 'ar').toLowerCase(); return n.indexOf('en') === 0 ? 'en' : 'ar'; }
+function L() { if (S.lang === 'ar' || S.lang === 'en') return S.lang; if (IOS && window.__mqArabicDevice === true) return 'ar'; var n = (navigator.language || 'ar').toLowerCase(); return n.indexOf('en') === 0 ? 'en' : 'ar'; }
 function t(k) { var s = I[L()][k]; if (s == null) s = I.ar[k] || k; for (var i = 1; i < arguments.length; i++) s = s.replace('{' + (i - 1) + '}', arguments[i]); return s; }
 function nd(x) { x = String(x); if (L() !== 'ar') return x; return x.replace(/[0-9]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }).replace(/\./g, '٫'); }
 function locTag() { return L() === 'ar' ? 'ar-u-nu-arab' : 'en-US'; }
@@ -408,6 +408,7 @@ var dayOffset = 0, settleTimer = null, building = false;
 function pad() {}
 function renderStatic() {
   var lg = L(); document.documentElement.lang = lg; document.documentElement.dir = lg === 'ar' ? 'rtl' : 'ltr';
+  document.documentElement.classList.toggle('ios-ar-device', IOS && window.__mqArabicDevice === true && lg === 'ar');
   document.title = t('app'); $('#appTitle').textContent = t('app');
   $('#lb-times').textContent = t('t_times'); $('#lb-qibla').textContent = t('t_qibla'); $('#lb-settings').textContent = t('t_settings');
   $('#todayBtn').textContent = t('backToday');
@@ -468,7 +469,7 @@ function tick() {
   if (document.hidden) return;
   var now = Date.now(), st = state(now);
   var el = st.cur && st.cur.k !== 'sunrise' ? now - st.cur.ms : -1;
-  if (el >= 0 && el < 19 * 60000) {
+  if (el >= 0 && el < 21 * 60000) {
     var mins = Math.floor(el / 60000), ekey = 'e' + mins;
     if (ekey !== lastSrMin) {
       lastSrMin = ekey;

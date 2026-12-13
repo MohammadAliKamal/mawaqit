@@ -43,6 +43,14 @@ struct WebView: UIViewRepresentable {
         // Let the web app play the adhan without a tap when it is open at prayer time.
         config.mediaTypesRequiringUserActionForPlayback = []
         config.userContentController.add(context.coordinator, name: "MQA")
+        // Prefer the device language for the Arabic-device layout, not the
+        // WebKit navigator locale, which may reflect a different preference.
+        let deviceLanguage = Locale.preferredLanguages.first ?? ""
+        let isArabicDevice = deviceLanguage.split(separator: "-").first?.lowercased() == "ar"
+        let layoutScript = "window.__mqArabicDevice = \(isArabicDevice);"
+        config.userContentController.addUserScript(WKUserScript(
+            source: layoutScript, injectionTime: .atDocumentStart, forMainFrameOnly: true
+        ))
 
         let webView = MqWebView(frame: .zero, configuration: config)
         webView.isOpaque = false
