@@ -468,7 +468,7 @@ function tick() {
   if (document.hidden) return;
   var now = Date.now(), st = state(now);
   var el = st.cur && st.cur.k !== 'sunrise' ? now - st.cur.ms : -1;
-  if (el >= 0 && el < 15 * 60000) {
+  if (el >= 0 && el < 19 * 60000) {
     var mins = Math.floor(el / 60000), ekey = 'e' + mins;
     if (ekey !== lastSrMin) {
       lastSrMin = ekey;
