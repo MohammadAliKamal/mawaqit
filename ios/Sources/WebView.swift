@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import WebKit
 
 struct ContentView: View {
@@ -43,6 +44,10 @@ struct WebView: UIViewRepresentable {
         // Let the web app play the adhan without a tap when it is open at prayer time.
         config.mediaTypesRequiringUserActionForPlayback = []
         config.userContentController.add(context.coordinator, name: "MQA")
+        // Read the app's preferred language (including iOS Settings > App > Language), not just the device language.
+        let preferred = Bundle.main.preferredLocalizations.first == "en" ? "en" : "ar"
+        config.userContentController.addUserScript(WKUserScript(source: "window.__mqAppLanguage = '\(preferred)';",
+                                                                 injectionTime: .atDocumentStart, forMainFrameOnly: true))
 
         let webView = MqWebView(frame: .zero, configuration: config)
         webView.isOpaque = false
@@ -64,7 +69,17 @@ struct WebView: UIViewRepresentable {
 
         func userContentController(_ userContentController: WKUserContentController,
                                    didReceive message: WKScriptMessage) {
-            guard message.name == "MQA", let body = message.body as? [String: Any] else { return }
+            guard message.name == "MQA", message.frameInfo.isMainFrame,
+                  let body = message.body as? [String: Any] else { return }
+            // Mirror the native container with the HTML. The system owns one-finger VoiceOver gestures.
+            if body["cmd"] as? String == "language", let language = body["lang"] as? String {
+                let direction: UISemanticContentAttribute = language == "ar" ? .forceRightToLeft : .forceLeftToRight
+                if webView?.semanticContentAttribute != direction {
+                    webView?.semanticContentAttribute = direction
+                    webView?.scrollView.semanticContentAttribute = direction
+                }
+                return
+            }
             Notify.handle(body)
         }
     }

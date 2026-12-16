@@ -1,0 +1,47 @@
+name: Mawaqit unsigned iPhone simulator check
+
+on:
+  push:
+    branches:
+      - test/mawaqit-ios-refresh-20261217
+    paths:
+      - .github/workflows/mawaqit-one-ios-check.yml
+
+permissions:
+  contents: read
+
+jobs:
+  simulator:
+    if: github.repository == 'MohammadAliKamal/mawaqit' && github.run_attempt == '1'
+    runs-on: macos-15
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Validate and stage bundled assets
+        run: |
+          node --check app.js
+          node scripts/check_sounds.js
+          mkdir -p ios/Web
+          cp index.html app.js app.css calc.js manifest.webmanifest ios/Web/
+          cp -r audio icons ios/Web/
+      - name: Configure and build without signing
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+        run: |
+          command -v xcodegen || brew install xcodegen
+          (cd ios && xcodegen)
+          xcodebuild -project ios/Mawaqit.xcodeproj -scheme Mawaqit -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/mawaqit-xcode" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Boot an iPhone simulator and launch the app
+        run: |
+          sim=$(xcrun simctl list devices available -j | python3 -c 'import json, sys; ds = json.load(sys.stdin)["devices"]; print(next(d["udid"] for k in reversed(ds) if ".iOS-" in k for d in ds[k] if d["isAvailable"] and d["name"].startswith("iPhone")))')
+          xcrun simctl boot "$sim"
+          xcrun simctl bootstatus "$sim" -b
+          xcrun simctl install "$sim" "$RUNNER_TEMP/mawaqit-xcode/Build/Products/Debug-iphonesimulator/Mawaqit.app"
+          xcrun simctl launch "$sim" io.github.mohammadalikamal.mawaqit
