@@ -418,6 +418,7 @@ function renderStatic() {
   $('#lb-times').textContent = t('t_times'); $('#lb-qibla').textContent = t('t_qibla'); $('#lb-settings').textContent = t('t_settings');
   $('#todayBtn').textContent = t('backToday');
   $('#carousel').setAttribute('dir', lg === 'ar' ? 'rtl' : 'ltr');
+  $('#tabs').setAttribute('dir', lg === 'ar' ? 'rtl' : 'ltr');
   $('#alertStop').textContent = t('stopAdhan');
   $('#qTitle').textContent = t('qibla'); $('#sTitle').textContent = t('t_settings');
   $('#apple-title') && 0;
@@ -542,7 +543,7 @@ function setTabsAccess() {
   var nav = $('#tabs');
   if (inner) nav.setAttribute('aria-hidden', 'true'); else nav.removeAttribute('aria-hidden');
   [].forEach.call(nav.querySelectorAll('button'), function (b) {
-    if (inner) b.setAttribute('tabindex', '-1'); else b.tabIndex = b.getAttribute('aria-selected') === 'true' ? 0 : -1;
+    if (inner) b.setAttribute('tabindex', '-1'); else b.tabIndex = 0;
   });
   return inner;
 }
@@ -569,7 +570,7 @@ function syncTabsAccess() {
 var TABS = ['times', 'qibla', 'settings'];
 function showTab(id, focusTab) {
   $('#p-prayer').hidden = true; mzPrayer = null;
-  TABS.forEach(function (n) { var sel = n === id; $('#t-' + n).setAttribute('aria-selected', sel); $('#t-' + n).tabIndex = sel ? 0 : -1; $('#p-' + n).hidden = !sel; });
+  TABS.forEach(function (n) { var sel = n === id; $('#t-' + n).setAttribute('aria-selected', sel); $('#t-' + n).tabIndex = 0; $('#p-' + n).hidden = !sel; });
   var tp = document.querySelector('header.top'); if (tp) tp.hidden = id !== 'times';
   if (id !== 'qibla') qStop(true); else qInit();
   if (id === 'settings') buildSettings(); syncTabsAccess(); if (focusTab) $('#t-' + id).focus();
