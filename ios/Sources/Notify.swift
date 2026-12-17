@@ -18,6 +18,7 @@ enum Notify {
 
     /// iOS allows 64 pending requests per app; keep headroom.
     private static let maxScheduled = 60
+    private static var scheduleRevision = 0
 
     static func requestPermission() {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in
@@ -51,8 +52,13 @@ enum Notify {
             testAlarm(sound: body["s"] as? String ?? "adhan_short",
                       title: body["t"] as? String ?? "Mawaqit",
                       body: body["b"] as? String ?? "")
-        case "locate":
-            DispatchQueue.main.async { Locator.shared.locate() }
+        case "gpsStart", "gpsStop":
+            guard let id = body["id"] as? String else { return }
+            let start = body["cmd"] as? String == "gpsStart"
+            let lastFixMs = (body["lastFixMs"] as? NSNumber)?.doubleValue ?? 0
+            DispatchQueue.main.async {
+                if start { Locator.shared.start(id, lastFixMs: lastFixMs) } else { Locator.shared.stop(id) }
+            }
         case "headingStart":
             DispatchQueue.main.async { Heading.shared.start() }
         case "headingStop":
@@ -69,27 +75,36 @@ enum Notify {
     }
 
     private static func schedule(_ alarms: [Alarm]) {
-        let center = UNUserNotificationCenter.current()
-        center.getPendingNotificationRequests { existing in
-            let ours = existing.filter { $0.identifier.hasPrefix("mq-") }.map { $0.identifier }
-            center.removePendingNotificationRequests(withIdentifiers: ours)
+        // Only the latest schedule may replace notifications, even when the OS reads
+        // pending requests out of order during consecutive location updates.
+        DispatchQueue.main.async {
+            scheduleRevision += 1
+            let revision = scheduleRevision
+            let center = UNUserNotificationCenter.current()
+            center.getPendingNotificationRequests { existing in
+                DispatchQueue.main.async {
+                    guard revision == scheduleRevision else { return }
+                    let ours = existing.map(\.identifier).filter { $0.hasPrefix("mq-") && !$0.hasPrefix("mq-test-") }
+                    center.removePendingNotificationRequests(withIdentifiers: ours)
 
-            let nowMs = Date().timeIntervalSince1970 * 1000
-            let upcoming = alarms.filter { $0.ms > nowMs }.sorted { $0.ms < $1.ms }.prefix(maxScheduled)
-            for alarm in upcoming {
-                let content = UNMutableNotificationContent()
-                content.title = alarm.t
-                content.body = alarm.b
-                if alarm.s != "none" {
-                    content.sound = sound(for: alarm.s)
+                    let nowMs = Date().timeIntervalSince1970 * 1000
+                    let upcoming = alarms.filter { $0.ms > nowMs }.sorted { $0.ms < $1.ms }.prefix(maxScheduled)
+                    for alarm in upcoming {
+                        let content = UNMutableNotificationContent()
+                        content.title = alarm.t
+                        content.body = alarm.b
+                        if alarm.s != "none" {
+                            content.sound = sound(for: alarm.s)
+                        }
+                        content.interruptionLevel = .timeSensitive
+
+                        let date = Date(timeIntervalSince1970: alarm.ms / 1000)
+                        let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
+                        let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
+                        let request = UNNotificationRequest(identifier: "mq-\(Int(alarm.ms))", content: content, trigger: trigger)
+                        center.add(request, withCompletionHandler: nil)
+                    }
                 }
-                content.interruptionLevel = .timeSensitive
-
-                let date = Date(timeIntervalSince1970: alarm.ms / 1000)
-                let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
-                let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
-                let request = UNNotificationRequest(identifier: "mq-\(Int(alarm.ms))", content: content, trigger: trigger)
-                center.add(request, withCompletionHandler: nil)
             }
         }
     }
