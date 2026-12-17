@@ -12,8 +12,10 @@ permissions:
 
 jobs:
   simulator:
-    if: github.repository == 'MohammadAliKamal/mawaqit' && github.run_attempt == '1'
-    runs-on: macos-15
+    if: github.repository == 'MohammadAliKamal/mawaqit' && github.run_attempt == '1' && github.event.before == 'cf81c40116f5067e6f0d4418e5f0f35618c952e1'
+    runs-on: macos-15-intel
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
     timeout-minutes: 15
     defaults:
       run:
@@ -40,7 +42,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
       - name: Boot an iPhone simulator and launch the app
         run: |
-          sim=$(xcrun simctl list devices available -j | python3 -c 'import json, sys; ds = json.load(sys.stdin)["devices"]; print(next(d["udid"] for k in reversed(ds) if ".iOS-" in k for d in ds[k] if d["isAvailable"] and d["name"].startswith("iPhone")))')
+          sim=$(xcrun simctl list devices available -j | python3 -c 'import json, sys; ds = json.load(sys.stdin)["devices"].get("com.apple.CoreSimulator.SimRuntime.iOS-18-5", []); device = next((d["udid"] for d in ds if d["isAvailable"] and d["name"] == "iPhone 16"), None); print(device) if device else sys.exit("iPhone 16 / iOS 18.5 is unavailable on this runner")')
           xcrun simctl boot "$sim"
           xcrun simctl bootstatus "$sim" -b
           xcrun simctl install "$sim" "$RUNNER_TEMP/mawaqit-xcode/Build/Products/Debug-iphonesimulator/Mawaqit.app"
