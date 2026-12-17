@@ -82,6 +82,7 @@ ar: {
  loc: 'الموقع', locAuto: 'تلقائي حسب الموقع (GPS)', locCity: 'اختيار مدينة', locCoords: 'إحداثيات يدوية',
  city: 'المدينة', lat: 'خط العرض', lon: 'خط الطول', placeName: 'اسم المكان (اختياري)',
  refreshLoc: 'تحديث الموقع الآن', locDefault: 'الموقع غير محدد بعد', locWait: 'جاري تحديد الموقع…', locOk: 'تم تحديد الموقع: {0}', locFail: 'تعذر تحديد الموقع. تأكد من السماح للموقع في إعدادات الجهاز. المواقيت الآن لـ {0}.',
+ locUnconfirmed: 'الموقع الحالي غير مؤكد. المواقيت المعروضة لـ {0}.',
  chooseCity: 'تغيير الموقع: {0}',
  calc: 'طريقة الحساب', method: 'طريقة الحساب', asrCalc: 'حساب العصر', asr1: 'الجمهور (شافعي ومالكي وحنبلي)', asr2: 'الحنفي',
  customHelp: 'الإعدادات اليدوية: ابدأت بقيم الطريقة التي اخترتها سابقا، عدّلها كما تريد.',
@@ -129,6 +130,7 @@ en: {
  loc: 'Location', locAuto: 'Automatic (GPS)', locCity: 'Choose a city', locCoords: 'Manual coordinates',
  city: 'City', lat: 'Latitude', lon: 'Longitude', placeName: 'Place name (optional)',
  refreshLoc: 'Update location now', locDefault: 'Location not set yet', locWait: 'Finding your location…', locOk: 'Location set: {0}', locFail: 'Could not get your location. Allow location in device settings. Times are for {0} for now.',
+ locUnconfirmed: 'Current location not confirmed. Times shown are for {0}.',
  chooseCity: 'Change location: {0}',
  calc: 'Calculation method', method: 'Calculation method', asrCalc: 'Asr calculation', asr1: 'Standard (Shafi, Maliki, Hanbali)', asr2: 'Hanafi',
  customHelp: 'Manual settings start from the method you chose before. Change them as you like.',
@@ -185,7 +187,8 @@ function load() {
   return out;
 }
 function merge(a, b) { for (var k in b) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else a[k] = b[k]; } return a; }
-function save() { try { localStorage.setItem('mq.settings', JSON.stringify(S)); } catch (e) {} nativeSync(); }
+function persist() { try { localStorage.setItem('mq.settings', JSON.stringify(S)); } catch (e) {} }
+function save() { persist(); nativeSync(); }
 /* Native app bridge: real alarms scheduled by the app, Android (window.MQA) and iOS (webkit message handler), work when closed */
 var NA = null, syncT = null, IOS = false, NATIVE_MZ = ['afasy', 'afasy_fajr', 'zahrani', 'qatami', 'filkawi', 'ali_mulla', 'minshawi', 'abdulbasit', 'abdulbasit_fajr', 'haram', 'haram_fajr', 'madani', 'madani_fajr'];
 if (window.MQA) NA = window.MQA;
@@ -197,7 +200,8 @@ else if (window.webkit && window.webkit.messageHandlers && window.webkit.message
     testAlarm: function (s, tt, b) { try { mqh.postMessage({ cmd: 'testAlarm', s: s, t: tt, b: b }); } catch (e) {} },
     openSettings: function (w) { try { mqh.postMessage({ cmd: 'openSettings', w: w }); } catch (e) {} },
     heading: function (on) { try { mqh.postMessage({ cmd: on ? 'headingStart' : 'headingStop' }); } catch (e) {} },
-    locate: function () { try { mqh.postMessage({ cmd: 'locate' }); } catch (e) {} },
+    gps: function (cmd, id, lastFixMs) { mqh.postMessage({ cmd: cmd, id: id, lastFixMs: lastFixMs || 0 }); },
+    language: function (lang) { mqh.postMessage({ cmd: 'language', lang: lang }); },
     status: function () { try { return JSON.stringify(window.__mqStatus || { notif: true, battery: true }); } catch (e) { return '{"notif":true,"battery":true}'; } }
   };
 }
@@ -210,6 +214,9 @@ function nativeSync() { if (!NA) return; clearTimeout(syncT); syncT = setTimeout
 function doSync() {
   try {
     var list = [], loc = getLoc(), now = Date.now();
+    // While waiting for the current location, leave previously scheduled alerts alone.
+    // Never install a fallback city's schedule; opting out of alerts can still clear it.
+    if (IOS && S.alertsOn && S.locMode === 'auto' && iosGPSState !== 'ready') return;
     if (S.alertsOn) for (var o = 0; o < 30; o++) {
       var r = dayTimes(o, loc);
       PN.forEach(function (k) {
@@ -222,7 +229,12 @@ function doSync() {
   } catch (e) {}
 }
 
-function L() { if (S.lang === 'ar' || S.lang === 'en') return S.lang; if (IOS && window.__mqArabicDevice === true) return 'ar'; var n = (navigator.language || 'ar').toLowerCase(); return n.indexOf('en') === 0 ? 'en' : 'ar'; }
+function L() {
+  if (S.lang === 'ar' || S.lang === 'en') return S.lang;
+  if (IOS && (window.__mqAppLanguage === 'ar' || window.__mqAppLanguage === 'en')) return window.__mqAppLanguage;
+  if (IOS && window.__mqArabicDevice === true) return 'ar';
+  return (navigator.language || 'ar').toLowerCase().indexOf('en') === 0 ? 'en' : 'ar';
+}
 function t(k) { var s = I[L()][k]; if (s == null) s = I.ar[k] || k; for (var i = 1; i < arguments.length; i++) s = s.replace('{' + (i - 1) + '}', arguments[i]); return s; }
 function nd(x) { x = String(x); if (L() !== 'ar') return x; return x.replace(/[0-9]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }).replace(/\./g, '٫'); }
 function locTag() { return L() === 'ar' ? 'ar-u-nu-arab' : 'en-US'; }
@@ -240,41 +252,87 @@ function getLoc() {
   var k = cityById('kuwait');
   return { lat: k.lat, lon: k.lon, tz: k.tz, name: cityName(k), pending: true };
 }
-var gpsBusy = false;
+var gpsBusy = false, iosGPS = '', iosGPSManual = false, iosGPSState = 'pending', iosGPSSerial = 0;
+var iosGPSZone = null;
+function stopNativeGPS() {
+  if (!iosGPS) return;
+  NA.gps('gpsStop', iosGPS);
+  iosGPS = ''; iosGPSManual = false; iosGPSState = 'pending'; iosGPSZone = null; gpsMsg = '';
+}
 function refreshGPS(manual) {
   if (S.locMode !== 'auto') return;
-  if (!IOS && !navigator.geolocation) { gpsMsg = t('locFail', getLoc().name); rebuildLocStatus(); return; }
-  if (gpsBusy) return; gpsBusy = true; gpsMsg = t('locWait'); rebuildLocStatus();
-  if (IOS && NA && NA.locate) {
-    window.__mqLocate = function (lat, lon, err) {
-      if (err) { gpsBusy = false; gpsMsg = t('locFail', getLoc().name); rebuildLocStatus(); if (manual) announce(gpsMsg); return; }
-      gotPos(lat, lon);
-    };
-    NA.locate();
+  if (IOS) {
+    iosGPS = Date.now() + ':' + (++iosGPSSerial);
+    iosGPSManual = manual;
+    iosGPSState = 'pending';
+    gpsMsg = t('locWait'); rebuildLocStatus(); renderLocationWarning();
+    NA.gps('gpsStart', iosGPS, S.lastLoc && S.lastLoc.fixTs);
     return;
   }
+  if (!navigator.geolocation) { gpsMsg = t('locFail', getLoc().name); rebuildLocStatus(); return; }
+  if (gpsBusy) return; gpsBusy = true; gpsMsg = t('locWait'); rebuildLocStatus();
   navigator.geolocation.getCurrentPosition(function (p) {
-    gotPos(p.coords.latitude, p.coords.longitude);
+    gotPos(p.coords.latitude, p.coords.longitude, Date.now());
   }, function () {
     gpsBusy = false; gpsMsg = t('locFail', getLoc().name); rebuildLocStatus(); if (manual) announce(gpsMsg);
   }, { enableHighAccuracy: false, timeout: 15000, maximumAge: manual ? 0 : 600000 });
 }
-function gotPos(lat, lon) {
-    gpsBusy = false;
-    var old = S.lastLoc, moved = !old || PT.distanceKm(old.lat, old.lon, lat, lon) > 1;
-    var best = null, bd = 1e9;
-    CITIES.forEach(function (c) { var d = PT.distanceKm(lat, lon, c.lat, c.lon); if (d < bd) { bd = d; best = c; } });
-    var name = (bd < 35) ? { ar: best.ar, en: best.en } : (old && !moved ? old.name : null);
-    S.lastLoc = { lat: lat, lon: lon, ts: Date.now(), name: name || { ar: nd(lat.toFixed(2)) + '، ' + nd(lon.toFixed(2)), en: lat.toFixed(2) + ', ' + lon.toFixed(2) } };
-    save(); gpsMsg = t('locOk', getLoc().name); invalidate(); renderAll(); rebuildLocStatus();
-    if (!name && navigator.onLine) reverseGeocode(lat, lon);
+window.__mqGPSAwait = function (id) {
+  if (id !== iosGPS || S.locMode !== 'auto') return;
+  iosGPSState = 'pending'; gpsMsg = t('locWait'); rebuildLocStatus(); renderLocationWarning();
+};
+window.__mqGPS = function (id, lat, lon, ts, err) {
+  if (id !== iosGPS || S.locMode !== 'auto') return;
+  if (err) {
+    iosGPSState = 'failed'; gpsMsg = t('locFail', getLoc().name);
+    rebuildLocStatus(); renderLocationWarning();
+    // Both visible status fields are already live regions.
+    iosGPSManual = false;
+    return;
+  }
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180 ||
+      !Number.isFinite(ts) || ts < Date.now() - 30000 || ts > Date.now() + 5000 ||
+      (S.lastLoc && ts <= S.lastLoc.fixTs)) return;
+  var manual = iosGPSManual, recheck = iosGPSState !== 'ready';
+  iosGPSManual = false; iosGPSState = 'ready';
+  gotPos(lat, lon, ts, manual, recheck);
+};
+function gotPos(lat, lon, ts, manual, recheck) {
+  gpsBusy = false;
+  if (S.locMode !== 'auto') return;
+  var old = S.lastLoc, moved = !old || PT.distanceKm(old.lat, old.lon, lat, lon) >= (IOS ? 0.5 : 1);
+  var zoneChanged = IOS && iosGPSZone !== deviceTz();
+  if (IOS) iosGPSZone = deviceTz();
+  if (IOS && old && !moved && !manual) {
+    old.ts = Date.now(); old.fixTs = ts; persist();
+    if (zoneChanged) { invalidate(); renderAll(); }
+    else if (recheck) nativeSync();
+    gpsMsg = t('locOk', getLoc().name); rebuildLocStatus(); renderLocationWarning();
+    return;
+  }
+  var best = null, bd = 1e9;
+  CITIES.forEach(function (c) { var d = PT.distanceKm(lat, lon, c.lat, c.lon); if (d < bd) { bd = d; best = c; } });
+  var name = bd < 35 ? { ar: best.ar, en: best.en } : (old && !moved ? old.name : null);
+  var f = { lat: lat, lon: lon, ts: Date.now(), fixTs: ts,
+    name: name || { ar: lat.toFixed(2).replace(/[0-9]/g, arabicDigit).replace('.', '٫') + '، ' + lon.toFixed(2).replace(/[0-9]/g, arabicDigit).replace('.', '٫'), en: lat.toFixed(2) + ', ' + lon.toFixed(2) } };
+  S.lastLoc = f;
+  persist(); gpsMsg = t('locOk', getLoc().name); invalidate(); renderAll(); rebuildLocStatus();
+  if (Q.on || !$('#p-qibla').hidden) qInit();
+  if (!name && navigator.onLine) reverseGeocode(f);
 }
-function reverseGeocode(lat, lon) {
+function arabicDigit(d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }
+function reverseGeocode(fix) {
   var ctl = ('AbortController' in window) ? new AbortController() : null; if (ctl) setTimeout(function () { ctl.abort(); }, 6000);
   Promise.all(['ar', 'en'].map(function (lg) {
-    return fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=' + lg + '&lat=' + lat + '&lon=' + lon, { signal: ctl && ctl.signal }).then(function (r) { return r.json(); }).then(function (j) { var a = j.address || {}; return a.city || a.town || a.village || a.state || j.name || null; });
+    return fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=' + lg + '&lat=' + fix.lat + '&lon=' + fix.lon, { signal: ctl && ctl.signal }).then(function (r) { return r.json(); }).then(function (j) { var a = j.address || {}; return a.city || a.town || a.village || a.state || j.name || null; });
   })).then(function (r) {
-    if (r[0] || r[1]) { S.lastLoc.name = { ar: r[0] || r[1], en: r[1] || r[0] }; save(); renderAll(); rebuildLocStatus(); }
+    // A slow label lookup must never rename a newer GPS fix (or override manual mode).
+    if (S.locMode === 'auto' && S.lastLoc === fix && (r[0] || r[1])) {
+      fix.name = { ar: r[0] || r[1], en: r[1] || r[0] }; persist();
+      var loc = getLoc(); renderCity(loc);
+      if (!IOS || iosGPSState === 'ready') { gpsMsg = t('locOk', loc.name); rebuildLocStatus(); }
+      if (Q.on || !$('#p-qibla').hidden) qInit();
+    }
   }).catch(function () {});
 }
 
@@ -302,9 +360,10 @@ var cache = {};
 function invalidate() { cache = {}; }
 function dayTimes(off, loc) {
   loc = loc || getLoc();
-  var key = [off, loc.lat, loc.lon, loc.tz, S.method, S.asr, JSON.stringify(S.custom), JSON.stringify(S.offsets), tzParts(Date.now(), loc.tz).d].join('|');
+  var tp = tzParts(Date.now(), loc.tz);
+  var key = [off, loc.lat, loc.lon, loc.tz, S.method, S.asr, JSON.stringify(S.custom), JSON.stringify(S.offsets), tp.y, tp.m, tp.d].join('|');
   if (cache[key]) return cache[key];
-  var tp = tzParts(Date.now(), loc.tz), u = new Date(Date.UTC(tp.y, tp.m - 1, tp.d + off));
+  var u = new Date(Date.UTC(tp.y, tp.m - 1, tp.d + off));
   var y = u.getUTCFullYear(), m = u.getUTCMonth() + 1, d = u.getUTCDate();
   var clat = loc.lat, clon = loc.lon;
   // Kuwait's official (Awqaf) timetable is one table for the whole country, computed for Kuwait City
@@ -406,9 +465,11 @@ function announce(msg) { var l = $('#live'); l.textContent = ''; setTimeout(func
 /* ---------- main render ---------- */
 var dayOffset = 0, settleTimer = null, building = false;
 function pad() {}
+var nativeLanguage = null;
 function renderStatic() {
   var lg = L(); document.documentElement.lang = lg; document.documentElement.dir = lg === 'ar' ? 'rtl' : 'ltr';
   document.documentElement.classList.toggle('ios-ar-device', IOS && window.__mqArabicDevice === true && lg === 'ar');
+  if (IOS && nativeLanguage !== lg) { NA.language(lg); nativeLanguage = lg; }
   document.title = t('app'); $('#appTitle').textContent = t('app');
   $('#lb-times').textContent = t('t_times'); $('#lb-qibla').textContent = t('t_qibla'); $('#lb-settings').textContent = t('t_settings');
   $('#todayBtn').textContent = t('backToday');
@@ -454,9 +515,19 @@ function settle() {
 function goDay(o, focus) {
   var dir = o > dayOffset ? 'next' : 'prev'; dayOffset = o; tap(dir); renderSlides(focus); renderHero();
 }
+function renderLocationWarning() {
+  var el = $('#locWarning');
+  var msg = IOS && S.locMode === 'auto' && iosGPSState !== 'ready' ? t('locUnconfirmed', getLoc().name) : '';
+  el.hidden = !msg;
+  if (el.textContent !== msg) el.textContent = msg;
+}
+function renderCity(loc) {
+  $('#cityBtn').textContent = loc.name || t('locDefault'); $('#cityBtn').setAttribute('aria-label', t('chooseCity', loc.name || ''));
+  renderLocationWarning();
+}
 function renderHero() {
   var st = state(Date.now()), loc = st.loc;
-  $('#cityBtn').textContent = loc.name || t('locDefault'); $('#cityBtn').setAttribute('aria-label', t('chooseCity', loc.name || ''));
+  renderCity(loc);
   if (st.next) {
     $('#nextLabel').textContent = t('nextPrayer', pName(st.next.k, st.next.r.y, st.next.r.m, st.next.r.d), fmtTime(st.next.ms, st.next.r.tz));
   }
@@ -801,7 +872,7 @@ function buildSettings(focusId, page) {
   if (P === 'loc') {
   // location
   group(t('loc'));
-  select('s-locmode', t('loc'), [['auto', t('locAuto')], ['city', t('locCity')], ['coords', t('locCoords')]], S.locMode, function (v) { S.locMode = v; changed('s-locmode', true); if (v === 'auto') refreshGPS(true); });
+  select('s-locmode', t('loc'), [['auto', t('locAuto')], ['city', t('locCity')], ['coords', t('locCoords')]], S.locMode, function (v) { if (IOS && v !== 'auto') stopNativeGPS(); S.locMode = v; changed('s-locmode', true); if (v === 'auto') refreshGPS(true); });
   if (S.locMode === 'city') select('s-city', t('city'), CITIES.map(function (c) { return [c.id, cityName(c)]; }), S.city, function (v) { S.city = v; changed(); });
   if (S.locMode === 'coords') { num('s-lat', t('lat'), S.lat, function (v) { S.lat = v; changed(); }); num('s-lon', t('lon'), S.lon, function (v) { S.lon = v; changed(); }); var r = el('<div class="row"><label for="s-place">' + esc(t('placeName')) + '</label><input type="text" id="s-place" value="' + esc(S.place) + '"></div>'); g.appendChild(r); r.querySelector('input').addEventListener('change', function (e) { S.place = e.target.value; changed(); }); }
   var ls = el('<p id="locStatus" class="hint" role="status"></p>'); g.appendChild(ls); rebuildLocStatus();
@@ -891,21 +962,21 @@ function buildSettings(focusId, page) {
   syncTabsAccess();
   if (focusId) { var f = document.getElementById(focusId); if (f) f.focus(); }
 }
-function rebuildLocStatus() { var e = $('#locStatus'); if (e) e.textContent = gpsMsg || (getLoc().pending ? t('locDefault') : getLoc().name); }
+function rebuildLocStatus() { var e = $('#locStatus'); if (e) { var msg = gpsMsg || (getLoc().pending ? t('locDefault') : getLoc().name); if (e.textContent !== msg) e.textContent = msg; } }
 
 /* ---------- wiring ---------- */
 document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button'); if (b && !b.closest('#tabs') && !b.closest('#settingsBody') && !b.closest('.step')) { unlock(); if (b.id !== 'qStart' && b.id !== 'prevDay' && b.id !== 'nextDay') tap(); } }, true);
 document.addEventListener('touchstart', unlock, { once: true, passive: true });
 $('#alertStop').addEventListener('click', stopAudio);
 $('#todayBtn').addEventListener('click', function () { goDay(0, true); announce(t('today')); });
-$('#cityBtn').addEventListener('click', function () { showTab('settings'); setTimeout(function () { var f = $('#s-locmode'); if (f) f.focus(); }, 50); });
+$('#cityBtn').addEventListener('click', function () { showTab('settings'); if (IOS) buildSettings(null, 'loc'); setTimeout(function () { var f = $('#s-locmode'); if (f) f.focus(); }, 50); });
 $('#carousel').addEventListener('scroll', function () { clearTimeout(settleTimer); settleTimer = setTimeout(settle, 130); }, { passive: true });
 $('#carousel').addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button.pr'); if (b) openMzPage(b.dataset.k); });
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && mqBack()) e.preventDefault(); });
 window.addEventListener('keydown', function (e) { if (!$('#p-times').hidden && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && document.activeElement && document.activeElement.getAttribute('role') !== 'tab') { var rtl = L() === 'ar'; goDay(dayOffset + (e.key === 'ArrowRight' ? (rtl ? -1 : 1) : (rtl ? 1 : -1)), true); } });
 document.addEventListener('visibilitychange', function () {
   if (document.hidden) { qStop(true); return; }
-  invalidate(); renderAll(); if (S.locMode === 'auto' && (!S.lastLoc || Date.now() - S.lastLoc.ts > 15 * 60000)) refreshGPS(false);
+  invalidate(); renderAll(); if (!IOS && S.locMode === 'auto' && (!S.lastLoc || Date.now() - S.lastLoc.ts > 15 * 60000)) refreshGPS(false);
 });
 window.addEventListener('resize', function () { recenter(); });
 if (window.matchMedia) { try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {}); } catch (e) {} }
