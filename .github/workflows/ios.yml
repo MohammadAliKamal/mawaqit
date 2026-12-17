@@ -15,7 +15,9 @@ on:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-26
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
 
@@ -52,10 +54,3 @@ jobs:
           echo
           echo "BUNDLE_END"
           ls -la build/signing
-
-      - name: Upload IPA
-        if: success() && inputs.lane == 'beta'
-        uses: actions/upload-artifact@v4
-        with:
-          name: ipa
-          path: build/Mawaqit.ipa
