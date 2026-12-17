@@ -198,6 +198,7 @@ else if (window.webkit && window.webkit.messageHandlers && window.webkit.message
     openSettings: function (w) { try { mqh.postMessage({ cmd: 'openSettings', w: w }); } catch (e) {} },
     heading: function (on) { try { mqh.postMessage({ cmd: on ? 'headingStart' : 'headingStop' }); } catch (e) {} },
     locate: function () { try { mqh.postMessage({ cmd: 'locate' }); } catch (e) {} },
+    setLang: function (lang) { mqh.postMessage({ cmd: 'setLang', lang: lang }); },
     status: function () { try { return JSON.stringify(window.__mqStatus || { notif: true, battery: true }); } catch (e) { return '{"notif":true,"battery":true}'; } }
   };
 }
@@ -406,8 +407,12 @@ function announce(msg) { var l = $('#live'); l.textContent = ''; setTimeout(func
 /* ---------- main render ---------- */
 var dayOffset = 0, settleTimer = null, building = false;
 function pad() {}
+var nativeLanguage;
 function renderStatic() {
   var lg = L(); document.documentElement.lang = lg; document.documentElement.dir = lg === 'ar' ? 'rtl' : 'ltr';
+  if (IOS && nativeLanguage !== lg) {
+    try { NA.setLang(lg); nativeLanguage = lg; } catch (e) {}
+  }
   document.documentElement.classList.toggle('ios-ar-device', IOS && window.__mqArabicDevice === true && lg === 'ar');
   document.title = t('app'); $('#appTitle').textContent = t('app');
   $('#lb-times').textContent = t('t_times'); $('#lb-qibla').textContent = t('t_qibla'); $('#lb-settings').textContent = t('t_settings');

@@ -73,6 +73,14 @@ struct WebView: UIViewRepresentable {
         func userContentController(_ userContentController: WKUserContentController,
                                    didReceive message: WKScriptMessage) {
             guard message.name == "MQA", let body = message.body as? [String: Any] else { return }
+            if body["cmd"] as? String == "setLang" {
+                guard message.frameInfo.isMainFrame,
+                      let lang = body["lang"] as? String, lang == "ar" || lang == "en" else { return }
+                let direction: UISemanticContentAttribute = lang == "ar" ? .forceRightToLeft : .forceLeftToRight
+                webView?.semanticContentAttribute = direction
+                webView?.scrollView.semanticContentAttribute = direction
+                return
+            }
             Notify.handle(body)
         }
     }
