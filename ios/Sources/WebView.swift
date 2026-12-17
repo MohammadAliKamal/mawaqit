@@ -48,18 +48,17 @@ struct WebView: UIViewRepresentable {
         // Let the web app play the adhan without a tap when it is open at prayer time.
         config.mediaTypesRequiringUserActionForPlayback = []
         config.userContentController.add(context.coordinator, name: "MQA")
-        // Prefer the device language for the Arabic-device layout, not the
-        // WebKit navigator locale, which may reflect a different preference.
-        let deviceLanguage = Locale.preferredLanguages.first ?? ""
-        let isArabicDevice = deviceLanguage.split(separator: "-").first?.lowercased() == "ar"
-        let layoutScript = "window.__mqArabicDevice = \(isArabicDevice);"
+        // The bundled interface follows the device's preferred language, not
+        // a saved Mawaqit choice or the bundle's per-app localization.
+        let devicePreferences = Locale.preferredLanguages
+        let preferred = Bundle.preferredLocalizations(from: ["ar", "en"],
+                                                       forPreferences: devicePreferences).first == "en" ? "en" : "ar"
+        let firstDeviceLanguage = devicePreferences.first ?? ""
+        let isArabicDevice = firstDeviceLanguage.split(separator: "-").first?.lowercased() == "ar"
+        let languageScript = "window.__mqDeviceLanguage = '\(preferred)'; window.__mqArabicDevice = \(isArabicDevice);"
         config.userContentController.addUserScript(WKUserScript(
-            source: layoutScript, injectionTime: .atDocumentStart, forMainFrameOnly: true
+            source: languageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true
         ))
-        // Read the app's preferred language (including iOS Settings > App > Language), not just the device language.
-        let preferred = Bundle.main.preferredLocalizations.first == "en" ? "en" : "ar"
-        config.userContentController.addUserScript(WKUserScript(source: "window.__mqAppLanguage = '\(preferred)';",
-                                                                 injectionTime: .atDocumentStart, forMainFrameOnly: true))
 
         if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
            let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String,

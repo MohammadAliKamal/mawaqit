@@ -212,6 +212,8 @@ else if (window.webkit && window.webkit.messageHandlers && window.webkit.message
     status: function () { try { return JSON.stringify(window.__mqStatus || { notif: true, battery: true }); } catch (e) { return '{"notif":true,"battery":true}'; } }
   };
 }
+// Include the verified town centre for manual city and offline GPS naming in the iOS beta.
+if (IOS) CITIES.splice(5, 0, { id: 'wafra', ar: 'الوفرة', en: 'Al Wafra', lat: 28.63917, lon: 47.93056, tz: 'Asia/Kuwait' });
 function nativeSound(k) {
   var snd = S.alertSound;
   if (snd === 't4' || snd === 't2') { if (k === 'sunrise') return 'adhan_short'; var f = mzForPrayer(k), NM = IOS ? MZ : NATIVE_MZ; if (NM.indexOf(f) < 0) f = (k === 'fajr' ? 'afasy_fajr' : 'afasy'); if (snd === 't4' && MZ_NO_T4.indexOf(f) >= 0) snd = 't2'; return f + '_' + snd + '_v3'; }
@@ -237,7 +239,13 @@ function doSync() {
   } catch (e) {}
 }
 
+function iosDeviceLanguage() {
+  var lang = IOS && window.__mqDeviceLanguage;
+  return lang === 'ar' || lang === 'en' ? lang : '';
+}
 function L() {
+  var device = iosDeviceLanguage();
+  if (device) return device;
   if (S.lang === 'ar' || S.lang === 'en') return S.lang;
   if (IOS && (window.__mqAppLanguage === 'ar' || window.__mqAppLanguage === 'en')) return window.__mqAppLanguage;
   if (IOS && window.__mqArabicDevice === true) return 'ar';
@@ -383,8 +391,9 @@ function dayTimes(off, loc) {
   var u = new Date(Date.UTC(tp.y, tp.m - 1, tp.d + off));
   var y = u.getUTCFullYear(), m = u.getUTCMonth() + 1, d = u.getUTCDate();
   var clat = loc.lat, clon = loc.lon;
-  // Kuwait's official (Awqaf) timetable is one table for the whole country, computed for Kuwait City
-  if (S.method === 'kuwait' && inKuwaitBounds(loc)) { clat = 29.3759; clon = 47.9774; }
+  // Leave the legacy standalone website unchanged. On iOS the Kuwait
+  // preset uses the chosen coordinates, like the other calculated presets.
+  if (!IOS && S.method === 'kuwait' && inKuwaitBounds(loc)) { clat = 29.3759; clon = 47.9774; }
   var raw = unavailable ? {} : PT.compute(y, m, d, clat, clon, params(y, m, d)), out = {};
   PN.forEach(function (k) {
     if (!Number.isFinite(raw[k])) { out[k] = NaN; return; }
@@ -920,7 +929,10 @@ function buildSettings(focusId, page) {
   if (P === 'calc') {
   // calc
   group(t('calc'));
-  select('s-method', t('method'), METHOD_LIST.map(function (m) { return [m[0], L() === 'ar' ? m[1] : m[2]]; }), S.method, function (v) {
+  select('s-method', t('method'), METHOD_LIST.map(function (m) {
+    if (IOS && m[0] === 'kuwait') return [m[0], L() === 'ar' ? 'الكويت (حساب حسب الموقع)' : 'Kuwait (local calculation)'];
+    return [m[0], L() === 'ar' ? m[1] : m[2]];
+  }), S.method, function (v) {
     if (v === 'custom' && S.method !== 'custom') { var pp = params(1, 1, 1); S.custom.fajr = pp.fajr; S.custom.shurooq = 0.833; S.custom.maghribMode = pp.maghrib && pp.maghrib.angle != null ? 'angle' : 'min'; S.custom.maghribVal = pp.maghrib ? (pp.maghrib.angle != null ? pp.maghrib.angle : pp.maghrib.min) : 0; S.custom.ishaMode = pp.isha.min != null ? 'min' : 'angle'; S.custom.ishaVal = pp.isha.min != null ? pp.isha.min : pp.isha.angle; }
     var retiring = hasRetiredMethod();
     S.method = v;
@@ -987,7 +999,11 @@ function buildSettings(focusId, page) {
   if (P === 'display') {
   // display
   group(t('display'));
-  select('s-lang', t('lang'), [['auto', t('langAuto')], ['ar', 'العربية', 'ar'], ['en', 'English', 'en']], S.lang, function (v) { S.lang = v; save(); invalidate(); renderAll(); buildSettings('s-lang'); qInit(); });
+  if (iosDeviceLanguage()) {
+    g.appendChild(el('<p id="s-lang-device">' + esc(t('lang') + ': ' + t('langAuto')) + '</p>'));
+  } else {
+    select('s-lang', t('lang'), [['auto', t('langAuto')], ['ar', 'العربية', 'ar'], ['en', 'English', 'en']], S.lang, function (v) { S.lang = v; save(); invalidate(); renderAll(); buildSettings('s-lang'); qInit(); });
+  }
   select('s-clock', t('clock'), [['12', t('c12')], ['24', t('c24')]], S.hour12 ? '12' : '24', function (v) { S.hour12 = v === '12'; changed(); });
   stepper('s-hadj', t('hijriAdj'), +S.hijriAdj || 0, -3, 3, 1, function (v) { return nd((v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v)); }, function (v) { S.hijriAdj = v; changed(); });
   }

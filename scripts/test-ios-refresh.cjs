@@ -8,7 +8,7 @@ const path = require('node:path');
 const { chromium } = require('playwright-core');
 
 const repo = path.resolve(__dirname, '..');
-const city = { kuwait: [29.3759, 47.9774], jahra: [29.3375, 47.6581], dubai: [25.2048, 55.2708], riyadh: [24.7136, 46.6753] };
+const city = { kuwait: [29.3759, 47.9774], jahra: [29.3375, 47.6581], wafra: [28.63917, 47.93056], ahmadi: [29.0769, 48.0838], dubai: [25.2048, 55.2708], riyadh: [24.7136, 46.6753] };
 
 function traceOrder(tree, before, last) {
   const lines = tree.trim().split('\n');
@@ -61,7 +61,8 @@ async function run() {
     const kuwaitAlarms = await page.evaluate(() => window.sent.filter(m => m.cmd === 'schedule').at(-1).json);
     await fix(city.jahra);
     assert.equal((await state()).loc.name, 'الجهراء');
-    assert.deepEqual(await displayed(), kuwait, 'unchanged Kuwait-preset baseline inside Kuwait, pending regional policy');
+    assert.notDeepEqual(await displayed(), kuwait, 'local Kuwait preset reacts to a fresh Jahra fix');
+    await page.waitForFunction(previous => window.sent.filter(m => m.cmd === 'schedule').at(-1)?.json !== previous, kuwaitAlarms);
     await page.evaluate(id => {
       window.__mqGPSAwait(id); // simulate app entering foreground again
       const f = window.__mq.S.lastLoc;
@@ -333,6 +334,174 @@ async function run() {
       assert.deepEqual(signatures[0], signatures[1]);
       await pairContext.close();
     }
+    {
+      const fixture = await browser.newContext({viewport:{width:390,height:844}, timezoneId:'Asia/Kuwait', locale:'en-US', serviceWorkers:'block'});
+      await fixture.addInitScript(() => {
+        window.__mqAppLanguage = 'en';
+        window.sent = [];
+        window.webkit = {messageHandlers:{MQA:{postMessage: message => window.sent.push(message)}}};
+        localStorage.setItem('mq.settings', JSON.stringify({sfx:false, locMode:'city', city:'kuwait', method:'kuwait', hour12:false}));
+      });
+      const m = await fixture.newPage();
+      m.on('pageerror', error => errors.push(error));
+      await m.clock.setFixedTime(new Date('2026-12-17T03:00:00+03:00'));
+      await m.goto(`http://127.0.0.1:${server.address().port}`);
+      const six = () => m.locator('#carousel .tm').allTextContents();
+      const capital = ['05:11','06:36','11:44','14:34','16:52','18:15'];
+      const jahra = ['05:12','06:37','11:45','14:35','16:54','18:16'];
+      const waitForSchedule = (date, table) => m.waitForFunction(([day, times]) => {
+        const last = window.sent.filter(x => x.cmd === 'schedule').at(-1);
+        if (!last) return false;
+        const morning = Date.parse(day + 'T00:00:00+03:00');
+        const tomorrow = morning + 86400000;
+        const actual = JSON.parse(last.json).filter(x => x.ms >= morning && x.ms < tomorrow).map(x => x.ms);
+        const expected = times.filter((_, i) => i !== 1).map(t => Date.parse(day + 'T' + t + ':00+03:00'));
+        return actual.length === expected.length && actual.every((t, i) => t === expected[i]);
+      }, [date, table]);
+      const countdown = () => m.locator('#countText').textContent();
+      async function choose(name) {
+        await m.locator('#cityBtn').click();
+        await m.locator('#s-city').getByRole('radio', {name,exact:true}).click();
+        await m.locator('#sub-back').click();
+        await m.locator('#t-times').click();
+        assert.equal(await m.locator('#cityBtn').textContent(), name);
+      }
+      assert.deepEqual(await six(), capital);
+      await waitForSchedule('2026-12-17', capital);
+      assert.equal(await countdown(), '2 hours and 11 minutes and 0 seconds remaining');
+      await choose('Al Jahra');
+      assert.deepEqual(await six(), jahra);
+      await waitForSchedule('2026-12-17', jahra);
+      assert.equal(await countdown(), '2 hours and 12 minutes and 0 seconds remaining');
+      if (process.env.MQ_SCREENSHOTS) await m.screenshot({path:path.join(process.env.MQ_SCREENSHOTS, 'mawaqit-local-jahra.png')});
+      await choose('Kuwait City');
+      assert.deepEqual(await six(), capital);
+      await waitForSchedule('2026-12-17', capital);
+      assert.equal(await countdown(), '2 hours and 11 minutes and 0 seconds remaining');
+      if (process.env.MQ_SCREENSHOTS) await m.screenshot({path:path.join(process.env.MQ_SCREENSHOTS, 'mawaqit-local-capital.png')});
+      assert.equal(await m.evaluate(() => window.sent.some(x => x.cmd === 'gpsStart')), false, 'manual choices do not depend on GPS');
+      await m.clock.setFixedTime(new Date('2026-12-18T03:00:00+03:00'));
+      await choose('Al Jahra');
+      const jahra18 = ['05:13','06:38','11:46','14:35','16:54','18:17'];
+      assert.deepEqual(await six(), jahra18);
+      await waitForSchedule('2026-12-18', jahra18);
+      assert.equal(await countdown(), '2 hours and 13 minutes and 0 seconds remaining');
+      await choose('Kuwait City');
+      const capital18 = ['05:12','06:37','11:45','14:34','16:53','18:15'];
+      assert.deepEqual(await six(), capital18);
+      await waitForSchedule('2026-12-18', capital18);
+      assert.equal(await countdown(), '2 hours and 12 minutes and 0 seconds remaining');
+      await m.clock.setFixedTime(new Date('2026-12-17T03:00:00+03:00'));
+      const regional = [
+        ['Al Wafra', city.wafra, ['05:10','06:34','11:44','14:35','16:54','18:16'], 'Asia/Kuwait'],
+        ['Al Ahmadi', city.ahmadi, ['05:10','06:35','11:44','14:34','16:52','18:15'], 'Asia/Kuwait'],
+        ['Riyadh', city.riyadh, ['05:10','06:31','11:49','14:48','17:08','18:27'], 'Asia/Riyadh']
+      ];
+      for (const [name, , table, zone] of regional) {
+        await choose(name);
+        assert.deepEqual(await six(), table);
+        await waitForSchedule('2026-12-17', table);
+        assert.equal(await m.evaluate(() => window.__mq.state().loc.tz), zone);
+        assert.equal(await m.evaluate(() => window.__mq.S.method), 'kuwait', 'manual city never silently changes preset');
+        if (process.env.MQ_SCREENSHOTS) await m.screenshot({path:path.join(process.env.MQ_SCREENSHOTS, `mawaqit-b25-city-${name.replace(/ /g,'-')}.png`)});
+      }
+      // iOS returns from the background and waits for a fresh foreground fix. Saudi and Kuwait
+      // share UTC+3, so the city switch must work even when no zone change is delivered yet.
+      await choose('Kuwait City');
+      await waitForSchedule('2026-12-17', capital);
+      await m.locator('#cityBtn').click();
+      await m.locator('#s-locmode .opt').nth(0).click();
+      await m.locator('#sub-back').click();
+      await m.locator('#t-times').click();
+      const token = await m.evaluate(() => window.sent.filter(x => x.cmd === 'gpsStart').at(-1).id);
+      const currentSchedule = () => m.evaluate(() => window.sent.filter(x => x.cmd === 'schedule').length);
+      const pendingBefore = await currentSchedule();
+      await m.evaluate(id => window.__mqGPS(id, 0, 0, 0, 'denied'), token);
+      assert.ok(await m.locator('#locWarning').isVisible());
+      assert.equal(await m.locator('#cityBtn').textContent(), 'Kuwait City', 'show provisional default when no fix has ever been accepted');
+      await m.waitForTimeout(650); // Longer than the 500 ms schedule debounce.
+      assert.equal(await currentSchedule(), pendingBefore, 'permission denial must not reschedule using a fallback city');
+      const move = (coord, age, resume = false) => m.evaluate(({id, coord, age, resume}) => {
+        if (resume) window.__mqGPSAwait(id);
+        window.__mqGPS(id, ...coord, Date.now() - age, null);
+        return {
+          city: document.querySelector('#cityBtn').textContent,
+          times: Array.from(document.querySelectorAll('#carousel .tm'), n => n.textContent),
+          method: window.__mq.S.method
+        };
+      }, {id:token, coord, age, resume});
+      assert.deepEqual(await move(city.kuwait, 4000), {city:'Kuwait City', times:capital, method:'kuwait'});
+      for (const [i, [name, point, table]] of regional.entries()) {
+        const before = await currentSchedule();
+        const previousCity = await m.locator('#cityBtn').textContent();
+        assert.equal((await move(point, 60000, true)).city, previousCity, 'reject a stale reading on foreground return');
+        assert.ok(await m.locator('#locWarning').isVisible());
+        assert.equal(await currentSchedule(), before, 'keep existing alarms while foreground fix is pending');
+        assert.deepEqual(await move(point, 3000 - i*1000), {city:name,times:table,method:'kuwait'}, 'update city and displayed times in the fresh-fix callback');
+        assert.ok(!(await m.locator('#locWarning').isVisible()));
+        await waitForSchedule('2026-12-17', table);
+      }
+      await m.locator('#t-settings').click();
+      await m.locator('#m-calc').click();
+      await m.locator('#s-method').getByRole('radio',{name:'Umm al-Qura (Makkah)',exact:true}).click();
+      assert.equal(await m.evaluate(() => window.__mq.S.method), 'ummalqura');
+      await m.locator('#sub-back').click();
+      await m.locator('#t-times').click();
+      const riyadhSaudi = ['05:07','06:31','11:49','14:48','17:08','18:38'];
+      assert.deepEqual(await six(), riyadhSaudi);
+      await waitForSchedule('2026-12-17', riyadhSaudi);
+      await fixture.close();
+    }
+    for (const deviceLanguage of ['ar', 'en']) {
+      const oldLanguage = deviceLanguage === 'ar' ? 'en' : 'ar';
+      const deviceDir = deviceLanguage === 'ar' ? 'rtl' : 'ltr';
+      const device = await browser.newContext({viewport:{width:390,height:844}, timezoneId:'Asia/Kuwait', locale:oldLanguage, serviceWorkers:'block'});
+      await device.addInitScript(({deviceLanguage, oldLanguage}) => {
+        window.__mqBuildInfo = {version:'1.0.2', build:'25'};
+        window.__mqDeviceLanguage = deviceLanguage;
+        window.__mqArabicDevice = deviceLanguage === 'ar';
+        window.__mqAppLanguage = oldLanguage;
+        window.sent = [];
+        window.webkit = {messageHandlers:{MQA:{postMessage: message => window.sent.push(message)}}};
+        if (!localStorage.getItem('mq.settings')) localStorage.setItem('mq.settings', JSON.stringify({sfx:false, lang:oldLanguage, locMode:'city', city:'jahra'}));
+      }, {deviceLanguage, oldLanguage});
+      const d = await device.newPage();
+      d.on('pageerror', error => errors.push(error));
+      await d.clock.setFixedTime(new Date('2026-12-17T19:34:00+03:00'));
+      await d.goto(`http://127.0.0.1:${server.address().port}`);
+      assert.deepEqual(await d.locator('html').evaluate(e => [e.lang, e.dir]), [deviceLanguage, deviceDir]);
+      assert.equal(await d.locator('#cityBtn').textContent(), deviceLanguage === 'ar' ? 'الجهراء' : 'Al Jahra');
+      assert.ok(await d.evaluate(lang => window.sent.some(m => m.cmd === 'language' && m.lang === lang), deviceLanguage));
+      if (deviceLanguage === 'en') {
+        const maghrib = d.locator('[data-k="maghrib"]');
+        const list = d.locator('#carousel ul');
+        assert.match(await maghrib.ariaSnapshot(), /^- button "Maghrib, 4:54 PM"$/);
+        assert.doesNotMatch(await list.ariaSnapshot(), /(?:text|generic):.*PM/);
+      }
+      for (const tab of ['qibla','settings']) {
+        await d.locator('#t-' + tab).click();
+        assert.equal(await d.locator('#p-' + tab).evaluate(e => getComputedStyle(e).direction), deviceDir);
+      }
+      for (const pane of ['loc','calc','offsets','alerts','muezzin','qibla','sounds','display','about']) {
+        await d.locator('#m-' + pane).click();
+        assert.equal(await d.locator('#sub-h').evaluate(e => getComputedStyle(e).direction), deviceDir);
+        if (pane === 'display') {
+          assert.equal(await d.locator('#s-lang').count(), 0);
+          assert.equal(await d.locator('#s-lang-device').textContent(), deviceLanguage === 'ar' ? 'اللغة: حسب الجهاز' : 'Language: Follow device');
+          if (process.env.MQ_SCREENSHOTS) await d.screenshot({path:path.join(process.env.MQ_SCREENSHOTS, `mawaqit-device-display-${deviceLanguage}.png`)});
+        }
+        if (pane === 'about') {
+          assert.match(await d.locator('#aboutVersion').textContent(), /1\.0\.2.*25/);
+          if (process.env.MQ_SCREENSHOTS) await d.screenshot({path:path.join(process.env.MQ_SCREENSHOTS, `mawaqit-b25-about-${deviceLanguage}.png`)});
+        }
+        await d.locator('#sub-back').click();
+      }
+      assert.equal(await d.evaluate(() => JSON.parse(localStorage.getItem('mq.settings')).lang), oldLanguage, 'ignore, do not erase legacy setting');
+      await d.locator('#t-times').click();
+      await d.locator('button.pr[data-k="isha"]').click();
+      assert.equal(await d.locator('#p-prayer').evaluate(e => getComputedStyle(e).direction), deviceDir);
+      await device.close();
+    }
     for (const migrateAuto of [false, true]) {
       const cal = await browser.newContext({viewport:{width:390,height:844}, timezoneId:'Asia/Kuwait', locale:'en-US', serviceWorkers:'block'});
       await cal.addInitScript(auto => {
@@ -360,7 +529,7 @@ async function run() {
       await calPage.getByRole('button', {name:'Choose calculation method'}).click();
       assert.equal(await calPage.locator('#sub-h').evaluate(h => document.activeElement === h), true);
       assert.equal(await calPage.getByRole('radio', {name:/Sayegh/i}).count(), 0);
-      await calPage.getByRole('radio', {name:'Kuwait Ministry of Awqaf', exact:true}).click();
+      await calPage.getByRole('radio', {name:'Kuwait (local calculation)', exact:true}).click();
       assert.equal((await settings()).method, 'kuwait');
       assert.equal((await settings()).offsets.maghrib, 3);
       assert.equal((await settings()).offsets.dhuhr, -2);
