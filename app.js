@@ -500,7 +500,10 @@ function renderStatic() {
   document.documentElement.classList.toggle('ios-ar-device', IOS && window.__mqArabicDevice === true && lg === 'ar');
   if (IOS && nativeLanguage !== lg) { NA.language(lg); nativeLanguage = lg; }
   document.title = t('app'); $('#appTitle').textContent = t('app');
-  setAttr($('#tabs'), 'aria-label', t('tabsNav'));
+  var tabs = $('#tabs');
+  setAttr(tabs, 'lang', lg);
+  setAttr(tabs, 'dir', lg === 'ar' ? 'rtl' : 'ltr');
+  setAttr(tabs, 'aria-label', t('tabsNav'));
   setText($('#lb-times'), t('t_times')); setText($('#lb-qibla'), t('t_qibla')); setText($('#lb-settings'), t('t_settings'));
   $('#todayBtn').textContent = t('backToday');
   $('#carousel').setAttribute('dir', lg === 'ar' ? 'rtl' : 'ltr');

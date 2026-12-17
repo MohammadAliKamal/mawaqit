@@ -216,6 +216,16 @@ async function run() {
         const axTabs = await tabs.ariaSnapshot();
         const positions = await tabs.getByRole('tab').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().left));
         assert.equal((axTabs.match(/tab "/g) || []).length, 3, 'one accessible node per tab');
+        const tabNames = await tabs.getByRole('tab').allTextContents();
+        assert.ok(tabNames.every((name, i) => !i || axTabs.indexOf(name) > axTabs.indexOf(tabNames[i-1])), 'one logical accessible order for both screen directions');
+        assert.equal(await tabs.getAttribute('lang'), language);
+        assert.equal(await tabs.getAttribute('dir'), root[1]);
+        assert.equal(await tabs.getAttribute('aria-orientation'), 'horizontal');
+        const physical = () => tabs.getByRole('tab').evaluateAll(items => items.map(b => b.getBoundingClientRect().left));
+        await pair.evaluate(lang => { document.body.style.direction = lang === 'ar' ? 'ltr' : 'rtl'; }, language);
+        assert.deepEqual(await physical(), positions, 'ambient container direction cannot reverse explicit slots');
+        await pair.evaluate(() => { document.body.style.direction = ''; });
+        if (process.env.MQ_SCREENSHOTS && deviceArabic === (language === 'ar')) await pair.screenshot({path:path.join(process.env.MQ_SCREENSHOTS, `mawaqit-explicit-tabs-${language}.png`)});
         assert.equal(positions[1] > positions[0], language === 'en');
         assert.equal(positions[2] > positions[1], language === 'en');
         await pair.evaluate(() => { window.tabIdentity = document.querySelector('#t-settings'); });
