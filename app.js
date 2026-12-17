@@ -244,9 +244,9 @@ function iosDeviceLanguage() {
   return lang === 'ar' || lang === 'en' ? lang : '';
 }
 function L() {
+  if (S.lang === 'ar' || S.lang === 'en') return S.lang;
   var device = iosDeviceLanguage();
   if (device) return device;
-  if (S.lang === 'ar' || S.lang === 'en') return S.lang;
   if (IOS && (window.__mqAppLanguage === 'ar' || window.__mqAppLanguage === 'en')) return window.__mqAppLanguage;
   if (IOS && window.__mqArabicDevice === true) return 'ar';
   return (navigator.language || 'ar').toLowerCase().indexOf('en') === 0 ? 'en' : 'ar';
@@ -872,7 +872,12 @@ function buildSettings(focusId, page) {
     if (f) (f.querySelector('[role=radio][aria-checked=true]') || f).focus({ preventScroll: true });
     $('#p-settings').scrollTop = scroll;
   }
-  function group(title) { g = el('<section class="group" aria-labelledby="g' + (++sid) + '"><h3 id="g' + sid + '">' + esc(title) + '</h3></section>'); B.appendChild(g); return g; }
+  function group(title) {
+    // An inner page already has a heading. A named region here repeats its title
+    // in the a11y tree even when CSS hides the nested heading.
+    g = IOS && P ? el('<div class="group"></div>') : el('<section class="group" aria-labelledby="g' + (++sid) + '"><h3 id="g' + sid + '">' + esc(title) + '</h3></section>');
+    B.appendChild(g); return g;
+  }
   function select(id, label, list, val, fn) {
     var r = el('<div class="row optrow" id="' + id + '" tabindex="-1"><span class="lab" id="' + id + 'l">' + esc(label) + '</span><div class="olist" role="radiogroup" aria-labelledby="' + id + 'l"></div></div>'); g.appendChild(r);
     var box = r.querySelector('.olist');
@@ -882,8 +887,7 @@ function buildSettings(focusId, page) {
       if (o[2]) b.lang = o[2];
       b.addEventListener('click', function () {
         tap();
-        [].forEach.call(box.querySelectorAll('.opt'), function (x) { x.setAttribute('aria-checked', 'false'); });
-        b.setAttribute('aria-checked', 'true');
+        [].forEach.call(box.querySelectorAll('.opt'), function (x) { setAttr(x, 'aria-checked', String(x === b)); });
         fn(o[0]);
       });
     });
@@ -915,7 +919,10 @@ function buildSettings(focusId, page) {
     return;
   }
   var pt = { loc: 'loc', calc: 'calc', offsets: 'offsets', alerts: 'alerts', muezzin: 'muezzinT', qibla: 'qs', sounds: 'sounds', display: 'display', about: 'about' };
-  var hd = el('<div class="subhead"><button type="button" class="btn" id="sub-back">' + esc(t('back')) + '</button><h2 id="sub-h" tabindex="-1">' + esc(t(pt[P])) + '</h2></div>'); B.appendChild(hd);
+  var back = '<button type="button" class="btn" id="sub-back">' + esc(t('back')) + '</button>';
+  var heading = '<h2 id="sub-h" tabindex="-1">' + esc(t(pt[P])) + '</h2>';
+  // Entry focuses the heading, so Back must follow it in the linear order.
+  var hd = el('<div class="subhead">' + (IOS ? heading + back : back + heading) + '</div>'); B.appendChild(hd);
   hd.querySelector('button').addEventListener('click', function () { tap(); closeSettingsPage(); });
   if (P === 'loc') {
   // location
@@ -999,13 +1006,25 @@ function buildSettings(focusId, page) {
   if (P === 'display') {
   // display
   group(t('display'));
-  if (iosDeviceLanguage()) {
-    g.appendChild(el('<p id="s-lang-device">' + esc(t('lang') + ': ' + t('langAuto')) + '</p>'));
-  } else {
-    select('s-lang', t('lang'), [['auto', t('langAuto')], ['ar', 'العربية', 'ar'], ['en', 'English', 'en']], S.lang, function (v) { S.lang = v; save(); invalidate(); renderAll(); buildSettings('s-lang'); qInit(); });
-  }
+  function hijriDeltaLabel(v) { return nd((v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v)); }
+  var languageChoices = [['auto', t('langAuto')], ['ar', 'العربية', 'ar'], ['en', 'English', 'en']];
+  select('s-lang', t('lang'), languageChoices, S.lang, function (v) {
+    if (S.lang === v) return;
+    S.lang = v; persist(); invalidate(); renderAll(); qInit();
+    if (!IOS) { buildSettings('s-lang'); return; }
+    // Keep the selected DOM/AX target instead of rebuilding the page beneath VoiceOver.
+    setText($('#sub-back'), t('back')); setText($('#sub-h'), t('display'));
+    setText($('#s-langl'), t('lang')); setText($('#s-clockl'), t('clock'));
+    var auto = $('#s-lang .opt'); setText(auto, t('langAuto')); setAttr(auto, 'aria-label', t('langAuto'));
+    $('#s-clock').querySelectorAll('.opt').forEach(function (b, i) {
+      var text = t(i ? 'c24' : 'c12'); setText(b, text); setAttr(b, 'aria-label', text);
+    });
+    setText($('#s-hadjl'), t('hijriAdj')); setText($('#s-hadjo'), hijriDeltaLabel(+S.hijriAdj || 0));
+    setAttr($('#s-hadjm'), 'aria-label', t('minus') + ': ' + t('hijriAdj'));
+    setAttr($('#s-hadjp'), 'aria-label', t('plus') + ': ' + t('hijriAdj'));
+  });
   select('s-clock', t('clock'), [['12', t('c12')], ['24', t('c24')]], S.hour12 ? '12' : '24', function (v) { S.hour12 = v === '12'; changed(); });
-  stepper('s-hadj', t('hijriAdj'), +S.hijriAdj || 0, -3, 3, 1, function (v) { return nd((v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v)); }, function (v) { S.hijriAdj = v; changed(); });
+  stepper('s-hadj', t('hijriAdj'), +S.hijriAdj || 0, -3, 3, 1, hijriDeltaLabel, function (v) { S.hijriAdj = v; changed(); });
   }
   if (P === 'about') {
   // about

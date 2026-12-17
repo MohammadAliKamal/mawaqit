@@ -305,12 +305,20 @@ async function run() {
           if (id === 'offsets') {
             const [minus,plus] = await Promise.all(['#s-off-fajrm','#s-off-fajrp'].map(sel=>pair.locator(sel).evaluate(e=>e.getBoundingClientRect().left)));
             assert.equal(minus < plus,language === 'en');
+            await pair.locator('#s-off-fajrm').focus();
+            await pair.keyboard.press('Tab');
+            assert.equal(await pair.evaluate(() => document.activeElement.id), 's-off-fajrp', 'minus then plus in focus order, mirrored visually');
           }
           if (id === 'muezzin') {
             const first = pair.locator('.mzrow').first();
             const [select,preview] = await Promise.all(['.mzs','.mzp'].map(sel=>first.locator(sel).evaluate(e=>e.getBoundingClientRect().left)));
             assert.equal(select < preview,language === 'en');
-            assert.equal((await first.ariaSnapshot()).match(/radio "/g).length,1);
+            const rowAX = await first.ariaSnapshot();
+            assert.equal(rowAX.match(/radio "/g).length,1);
+            assert.ok(rowAX.indexOf('radio "') < rowAX.indexOf('button "'), 'choice then preview in AX order');
+            await first.locator('.mzs').focus();
+            await pair.keyboard.press('Tab');
+            assert.ok(await first.locator('.mzp').evaluate(n => n === document.activeElement), 'choose then preview in focus order');
           }
           if (process.env.MQ_SCREENSHOTS && id === 'offsets' && deviceArabic !== (language === 'ar')) await pair.screenshot({path:path.join(process.env.MQ_SCREENSHOTS, `mawaqit-full-${language}-offsets-mixed-device.png`)});
           if (i % 2) await pair.evaluate(() => window.__mqBack()); else await pair.locator('#sub-back').click();
@@ -325,6 +333,12 @@ async function run() {
         assert.equal(await prayer.evaluate(e=>getComputedStyle(e).direction),root[1]);
         assert.equal(await pair.locator('#prayer-h').evaluate(h=>document.activeElement===h),true);
         assert.ok((await prayer.ariaSnapshot()).includes(text.back));
+        const matchedRow = prayer.locator('.mzrow').nth(1);
+        const pairX = await matchedRow.locator('button').evaluateAll(ns => ns.map(n => n.getBoundingClientRect().left));
+        assert.equal(pairX[0] < pairX[1], language === 'en');
+        await matchedRow.getByRole('radio').focus();
+        await pair.keyboard.press('Tab');
+        assert.ok(await matchedRow.locator('.mzp').evaluate(n => n === document.activeElement));
         assert.deepEqual(await screen(),{cmd:'accessibilityScreen',paging:false,back:true});
         assert.equal(await pair.locator('#tabs').isVisible(),false);
         await pair.getByRole('button',{name:text.back,exact:true}).click();
@@ -456,22 +470,43 @@ async function run() {
       const oldLanguage = deviceLanguage === 'ar' ? 'en' : 'ar';
       const deviceDir = deviceLanguage === 'ar' ? 'rtl' : 'ltr';
       const device = await browser.newContext({viewport:{width:390,height:844}, timezoneId:'Asia/Kuwait', locale:oldLanguage, serviceWorkers:'block'});
-      await device.addInitScript(({deviceLanguage, oldLanguage}) => {
-        window.__mqBuildInfo = {version:'1.0.2', build:'25'};
+      const iosProject = await fs.readFile(path.join(repo, 'ios/project.yml'), 'utf8');
+      const betaNumbers = {version:iosProject.match(/CFBundleShortVersionString: "([^"]+)"/)[1],build:iosProject.match(/CFBundleVersion: "([^"]+)"/)[1]};
+      await device.addInitScript(({deviceLanguage, oldLanguage, betaNumbers}) => {
+        window.__mqBuildInfo = betaNumbers;
         window.__mqDeviceLanguage = deviceLanguage;
         window.__mqArabicDevice = deviceLanguage === 'ar';
         window.__mqAppLanguage = oldLanguage;
         window.sent = [];
         window.webkit = {messageHandlers:{MQA:{postMessage: message => window.sent.push(message)}}};
         if (!localStorage.getItem('mq.settings')) localStorage.setItem('mq.settings', JSON.stringify({sfx:false, lang:oldLanguage, locMode:'city', city:'jahra'}));
-      }, {deviceLanguage, oldLanguage});
+      }, {deviceLanguage, oldLanguage, betaNumbers});
       const d = await device.newPage();
       d.on('pageerror', error => errors.push(error));
       await d.clock.setFixedTime(new Date('2026-12-17T19:34:00+03:00'));
       await d.goto(`http://127.0.0.1:${server.address().port}`);
-      assert.deepEqual(await d.locator('html').evaluate(e => [e.lang, e.dir]), [deviceLanguage, deviceDir]);
+      const documentLocale = () => d.locator('html').evaluate(e => [e.lang, e.dir]);
+      assert.deepEqual(await documentLocale(), [oldLanguage, oldLanguage === 'ar' ? 'rtl' : 'ltr'], 'preserve saved manual choice');
+      await d.locator('#t-settings').click();
+      await d.locator('#m-display').click();
+      const options = d.locator('#s-lang').getByRole('radio');
+      const starting = await options.evaluateAll(nodes => nodes.map(n => n.getAttribute('aria-checked')));
+      assert.deepEqual(starting, oldLanguage === 'ar' ? ['false','true','false'] : ['false','false','true']);
+      await d.evaluate(() => window.savedDisplay = Array.from(document.querySelectorAll('#settingsBody button')));
+      for (const [i, lang] of [[1,'ar'], [2,'en'], [0,deviceLanguage]]) {
+        const selected = options.nth(i);
+        await selected.focus();
+        await selected.press('Enter');
+        assert.deepEqual(await documentLocale(), [lang, lang === 'ar' ? 'rtl' : 'ltr']);
+        assert.ok(await selected.evaluate(n => document.activeElement === n && n.getAttribute('aria-checked') === 'true'));
+        assert.ok(await d.evaluate(() => Array.from(document.querySelectorAll('#settingsBody button')).every((n, i) => n === window.savedDisplay[i])));
+        assert.equal(await options.nth(1).getAttribute('lang'), 'ar');
+        assert.equal(await options.nth(2).getAttribute('lang'), 'en');
+        assert.ok(await d.evaluate(l => window.sent.filter(m => m.cmd === 'language').at(-1).lang === l, lang));
+      }
+      await d.locator('#sub-back').click();
+      await d.locator('#t-times').click();
       assert.equal(await d.locator('#cityBtn').textContent(), deviceLanguage === 'ar' ? 'الجهراء' : 'Al Jahra');
-      assert.ok(await d.evaluate(lang => window.sent.some(m => m.cmd === 'language' && m.lang === lang), deviceLanguage));
       if (deviceLanguage === 'en') {
         const maghrib = d.locator('[data-k="maghrib"]');
         const list = d.locator('#carousel ul');
@@ -486,17 +521,38 @@ async function run() {
         await d.locator('#m-' + pane).click();
         assert.equal(await d.locator('#sub-h').evaluate(e => getComputedStyle(e).direction), deviceDir);
         if (pane === 'display') {
-          assert.equal(await d.locator('#s-lang').count(), 0);
-          assert.equal(await d.locator('#s-lang-device').textContent(), deviceLanguage === 'ar' ? 'اللغة: حسب الجهاز' : 'Language: Follow device');
+          assert.equal(await options.count(), 3);
+          assert.equal(await options.nth(0).getAttribute('aria-checked'), 'true');
+          assert.equal(await options.nth(0).textContent(), deviceLanguage === 'ar' ? 'حسب الجهاز' : 'Follow device');
+          const ax = await d.locator('#settingsBody').ariaSnapshot();
+          const title = deviceLanguage === 'ar' ? 'العرض واللغة' : 'Display and language';
+          const back = deviceLanguage === 'ar' ? 'رجوع إلى قائمة الإعدادات' : 'Back to settings menu';
+          assert.equal(ax.split(title).length - 1, 1, 'do not repeat the Display heading as a region');
+          assert.ok(ax.indexOf(title) < ax.indexOf(back), 'Back follows the focused heading in the AX order');
+          assert.ok(await d.locator('#sub-h').evaluate(h => h.getBoundingClientRect().top < document.querySelector('#sub-back').getBoundingClientRect().top));
           if (process.env.MQ_SCREENSHOTS) await d.screenshot({path:path.join(process.env.MQ_SCREENSHOTS, `mawaqit-device-display-${deviceLanguage}.png`)});
         }
         if (pane === 'about') {
-          assert.match(await d.locator('#aboutVersion').textContent(), /1\.0\.2.*25/);
-          if (process.env.MQ_SCREENSHOTS) await d.screenshot({path:path.join(process.env.MQ_SCREENSHOTS, `mawaqit-b25-about-${deviceLanguage}.png`)});
+          assert.ok((await d.locator('#aboutVersion').textContent()).includes(betaNumbers.version));
+          assert.ok((await d.locator('#aboutVersion').textContent()).endsWith(betaNumbers.build));
+          if (process.env.MQ_SCREENSHOTS) await d.screenshot({path:path.join(process.env.MQ_SCREENSHOTS, `mawaqit-b26-about-${deviceLanguage}.png`)});
         }
         await d.locator('#sub-back').click();
       }
-      assert.equal(await d.evaluate(() => JSON.parse(localStorage.getItem('mq.settings')).lang), oldLanguage, 'ignore, do not erase legacy setting');
+      assert.equal(await d.evaluate(() => JSON.parse(localStorage.getItem('mq.settings')).lang), 'auto', 'explicitly returning to Follow Device persists');
+      await d.reload();
+      assert.deepEqual(await documentLocale(), [deviceLanguage, deviceDir]);
+      await d.evaluate(() => {
+        const settings = JSON.parse(localStorage.getItem('mq.settings'));
+        delete settings.lang;
+        localStorage.setItem('mq.settings', JSON.stringify(settings));
+      });
+      await d.reload();
+      assert.deepEqual(await documentLocale(), [deviceLanguage, deviceDir], 'missing saved language defaults to device');
+      await d.locator('#t-settings').click();
+      await d.locator('#m-display').click();
+      assert.equal(await options.nth(0).getAttribute('aria-checked'), 'true');
+      await d.locator('#sub-back').click();
       await d.locator('#t-times').click();
       await d.locator('button.pr[data-k="isha"]').click();
       assert.equal(await d.locator('#p-prayer').evaluate(e => getComputedStyle(e).direction), deviceDir);

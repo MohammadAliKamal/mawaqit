@@ -48,8 +48,8 @@ struct WebView: UIViewRepresentable {
         // Let the web app play the adhan without a tap when it is open at prayer time.
         config.mediaTypesRequiringUserActionForPlayback = []
         config.userContentController.add(context.coordinator, name: "MQA")
-        // The bundled interface follows the device's preferred language, not
-        // a saved Mawaqit choice or the bundle's per-app localization.
+        // Provide the device preference for Follow Device. The bundled page
+        // may still use an explicit Arabic/English choice set in Mawaqit.
         let devicePreferences = Locale.preferredLanguages
         let preferred = Bundle.preferredLocalizations(from: ["ar", "en"],
                                                        forPreferences: devicePreferences).first == "en" ? "en" : "ar"
