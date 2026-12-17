@@ -27,8 +27,9 @@ h2{font-size:1.3rem;margin:6px 0 10px}
 .slide{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;overflow-y:auto;padding:8px 14px 8px}
 .dayhead{text-align:center;margin-bottom:6px}
 .dayhead h2{margin:0;font-size:1.25rem}
-.dayhead .h{color:var(--mut);font-size:1rem}
+.dayhead .h{display:block;color:var(--mut);font-size:1rem;font-weight:400}
 .plist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.plist[hidden]{display:none}
 .plist li{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px 16px;min-height:50px}
 .plist .tag[hidden],.plist .tag2[hidden]{display:none!important}
 .plist .nm{font-size:1.15rem;font-weight:600}

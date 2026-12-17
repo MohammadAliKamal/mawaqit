@@ -22,7 +22,7 @@
 </div>
 
 <header class="top">
-  <h1 id="appTitle">مواقيت</h1>
+  <h1 id="appTitle" tabindex="-1">مواقيت</h1>
 </header>
 
 <main id="main" tabindex="-1">
@@ -31,6 +31,7 @@
     <div class="hero">
       <button id="cityBtn" type="button" class="city"></button>
       <p id="locWarning" class="loc-warning" role="status" hidden></p>
+      <button id="methodChoiceBtn" type="button" class="chip" hidden></button>
       <div id="heroInfo">
         <div class="nextlabel" id="nextLabel" hidden aria-hidden="true"></div>
         <div class="count" id="countVis"><span id="countText"></span></div>
@@ -42,10 +43,10 @@
 
   <!-- Qibla -->
   <section id="p-qibla" role="tabpanel" aria-labelledby="t-qibla" class="panel" hidden>
-    <h2 id="qTitle"></h2>
+    <h2 id="qTitle" tabindex="-1"></h2>
     <div class="compass" id="compass">
       <div class="dial" id="dial" aria-hidden="true">
-        <span class="n">N</span>
+        <span class="n" id="qNorth"></span>
         <div class="kaaba" id="kaaba"><span><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="1" fill="#111"/><rect x="3" y="9" width="18" height="2.5" fill="#d4af37"/></svg></span></div>
       </div>
       <div class="needle" aria-hidden="true"></div>
@@ -57,12 +58,12 @@
 
   <!-- Settings -->
   <section id="p-settings" role="tabpanel" aria-labelledby="t-settings" class="panel" hidden>
-    <h2 id="sTitle"></h2>
+    <h2 id="sTitle" tabindex="-1"></h2>
     <div id="settingsBody"></div>
   </section>
 
   <!-- Per-prayer muezzin -->
-  <section id="p-prayer" class="panel" hidden>
+  <section id="p-prayer" class="panel" aria-labelledby="prayer-h" hidden>
     <div id="prayerBody"></div>
   </section>
 </main>

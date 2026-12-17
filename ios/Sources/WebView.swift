@@ -12,9 +12,12 @@ struct ContentView: View {
 // WKWebView subclass that forwards the VoiceOver two-finger scrub (escape/Z)
 // gesture into the web app, so it can navigate back one level.
 final class MqWebView: WKWebView {
+    var handlesDatePaging = true
+    var handlesInnerBack = false
     // VoiceOver three-finger swipe. The direction is the way the fingers moved;
     // the page decides which day that means from the app language.
     override func accessibilityScroll(_ direction: UIAccessibilityScrollDirection) -> Bool {
+        guard handlesDatePaging else { return super.accessibilityScroll(direction) }
         var d: String?
         switch direction {
         case .left: d = "left"
@@ -23,12 +26,13 @@ final class MqWebView: WKWebView {
         case .previous: d = "prev"
         default: d = nil
         }
-        guard let dir = d else { return false }
+        guard let dir = d else { return super.accessibilityScroll(direction) }
         evaluateJavaScript("window.__mqSwipe ? window.__mqSwipe('\(dir)') : false") { _, _ in }
         return true
     }
 
     override func accessibilityPerformEscape() -> Bool {
+        guard handlesInnerBack else { return super.accessibilityPerformEscape() }
         evaluateJavaScript("window.__mqBack ? window.__mqBack() : false") { _, _ in }
         return true
     }
@@ -57,6 +61,14 @@ struct WebView: UIViewRepresentable {
         config.userContentController.addUserScript(WKUserScript(source: "window.__mqAppLanguage = '\(preferred)';",
                                                                  injectionTime: .atDocumentStart, forMainFrameOnly: true))
 
+        if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
+           let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String,
+           let data = try? JSONSerialization.data(withJSONObject: ["version": version, "build": build]),
+           let json = String(data: data, encoding: .utf8) {
+            config.userContentController.addUserScript(WKUserScript(source: "window.__mqBuildInfo = \(json);",
+                                                                     injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
+
         let webView = MqWebView(frame: .zero, configuration: config)
         webView.isOpaque = false
         webView.backgroundColor = UIColor(red: 11.0 / 255.0, green: 61.0 / 255.0, blue: 46.0 / 255.0, alpha: 1)
@@ -73,7 +85,7 @@ struct WebView: UIViewRepresentable {
     func updateUIView(_ uiView: WKWebView, context: Context) {}
 
     final class Coordinator: NSObject, WKScriptMessageHandler {
-        weak var webView: WKWebView?
+        weak var webView: MqWebView?
 
         func userContentController(_ userContentController: WKUserContentController,
                                    didReceive message: WKScriptMessage) {
@@ -86,6 +98,12 @@ struct WebView: UIViewRepresentable {
                     webView?.semanticContentAttribute = direction
                     webView?.scrollView.semanticContentAttribute = direction
                 }
+                return
+            }
+            if body["cmd"] as? String == "accessibilityScreen",
+               let paging = body["paging"] as? Bool, let back = body["back"] as? Bool {
+                webView?.handlesDatePaging = paging
+                webView?.handlesInnerBack = back
                 return
             }
             Notify.handle(body)

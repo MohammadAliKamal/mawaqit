@@ -10,6 +10,11 @@ const { chromium } = require('playwright-core');
 const repo = path.resolve(__dirname, '..');
 const city = { kuwait: [29.3759, 47.9774], jahra: [29.3375, 47.6581], dubai: [25.2048, 55.2708], riyadh: [24.7136, 46.6753] };
 
+function traceOrder(tree, before, last) {
+  const lines = tree.trim().split('\n');
+  return lines[0].includes(before) && lines.at(-1).includes(last);
+}
+
 async function run() {
   const staticTypes = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
   const files = ['index.html', 'app.js', 'calc.js', 'app.css'];
@@ -180,16 +185,20 @@ async function run() {
     if (process.env.MQ_SCREENSHOTS) await page.screenshot({path: path.join(process.env.MQ_SCREENSHOTS, 'mawaqit-en-elapsed.png')});
     for (const deviceArabic of [true, false]) {
       const pairContext = await browser.newContext({viewport:{width:390,height:844}, timezoneId:'Asia/Kuwait', locale:deviceArabic ? 'ar-KW' : 'en-US', serviceWorkers:'block'});
-      await pairContext.addInitScript(deviceArabic => {
+      const iosProject = await fs.readFile(path.join(repo, 'ios/project.yml'), 'utf8');
+      const betaNumbers = {version:iosProject.match(/CFBundleShortVersionString: "([^"]+)"/)[1],build:iosProject.match(/CFBundleVersion: "([^"]+)"/)[1]};
+      await pairContext.addInitScript(({deviceArabic, betaNumbers}) => {
+        window.__mqBuildInfo = betaNumbers;
         window.__mqAppLanguage = deviceArabic ? 'ar' : 'en';
         window.__mqArabicDevice = deviceArabic;
         window.sent = [];
         window.webkit = {messageHandlers:{MQA:{postMessage: message => window.sent.push(message)}}};
         localStorage.setItem('mq.settings', JSON.stringify({sfx:false, locMode:'city', city:'kuwait'}));
-      }, deviceArabic);
+      }, {deviceArabic, betaNumbers});
       const pair = await pairContext.newPage();
       pair.on('pageerror', error => errors.push(error));
       await pair.goto(`http://127.0.0.1:${server.address().port}`);
+      assert.equal(await pair.locator('html').getAttribute('lang'), deviceArabic ? 'ar' : 'en', 'Follow device/app preference in the absence of an explicit override');
       const signatures = [];
       for (const language of ['ar', 'en']) {
         await pair.locator('#t-settings').click();
@@ -224,76 +233,157 @@ async function run() {
         assert.equal(await pair.locator('#t-qibla').evaluate(e => document.activeElement === e && e.getAttribute('aria-selected') === 'true'), true);
         await pair.locator('#t-qibla').press(backward);
         assert.equal(await pair.locator('#t-times').evaluate(e => document.activeElement === e && e.getAttribute('aria-selected') === 'true'), true);
+        const day = pair.locator('#carousel');
+        const tree = await day.ariaSnapshot();
+        const dateLabel = await day.locator('h2').getAttribute('aria-label');
+        const dateText = await day.locator('.gregorian').textContent();
+        const isha = await day.locator('[data-k="isha"]').getAttribute('aria-label');
+        assert.equal(tree.split(dateText).length - 1, 1, 'date is exposed once, not the slide name plus its heading');
+        assert.match(tree, /heading .+\[level=2\]/);
+        assert.ok(traceOrder(tree, dateLabel, isha), 'date precedes the prayer list ending in Isha');
+        assert.equal(await day.locator('.slide').getAttribute('aria-label'), null);
+        assert.equal(await day.locator('ul li').last().locator('button').getAttribute('data-k'), 'isha');
+        assert.equal(await day.locator('[data-k="isha"]').getAttribute('aria-describedby'), null);
+        assert.doesNotMatch(isha, language === 'ar' ? /الخميس|ديسمبر/ : /Thursday|December/);
         assert.equal(await pair.locator('.hero').evaluate(e => getComputedStyle(e).textAlign), 'start');
+        const text = language === 'ar' ? {
+          compass:'القبلة', north:'ش', settings:'الإعدادات', start:'تشغيل البوصلة', back:'رجوع إلى المواقيت',
+          menu:['الموقع','طريقة الحساب','تعديل الدقائق لكل صلاة','الأذان والتنبيهات','صوت المؤذن','القبلة','أصوات التطبيق','العرض واللغة','عن التطبيق']
+        } : {
+          compass:'Qibla', north:'N', settings:'Settings', start:'Start compass', back:'Back to prayer times',
+          menu:['Location','Calculation method','Minute adjustment per prayer','Adhan and alerts','Muezzin voice','Qibla','App sounds','Display and language','About']
+        };
+        const screen = () => pair.evaluate(() => window.sent.filter(x => x.cmd === 'accessibilityScreen').at(-1));
+        assert.deepEqual(await screen(), {cmd:'accessibilityScreen',paging:true,back:false});
+        await pair.locator('#t-qibla').click();
+        assert.equal(await pair.locator('#qTitle').textContent(), text.compass);
+        assert.equal(await pair.locator('#qNorth').textContent(), text.north);
+        assert.equal(await pair.locator('#qTitle').evaluate(h => document.activeElement === h), true);
+        assert.match(await pair.locator('#p-qibla').ariaSnapshot(), new RegExp(text.start));
+        assert.equal(await pair.locator('#p-qibla').evaluate(e => getComputedStyle(e).direction), root[1]);
+        assert.deepEqual(await screen(), {cmd:'accessibilityScreen',paging:false,back:false});
+        if (process.env.MQ_SCREENSHOTS && deviceArabic === (language === 'ar')) await pair.screenshot({path:path.join(process.env.MQ_SCREENSHOTS, `mawaqit-full-${language}-qibla.png`)});
+        await pair.locator('#t-settings').click();
+        assert.equal(await pair.locator('#sTitle').textContent(), text.settings);
+        assert.equal(await pair.locator('#sTitle').evaluate(h => document.activeElement === h), true);
+        const expectedVersion = language === 'ar' ? `${betaNumbers.version}، البنية ${betaNumbers.build}` : `${betaNumbers.version}, build ${betaNumbers.build}`;
+        const verLine = pair.locator('#verLine');
+        assert.ok((await verLine.textContent()).endsWith(expectedVersion));
+        assert.ok((await verLine.ariaSnapshot()).includes(expectedVersion));
+        const ids = ['loc','calc','offsets','alerts','muezzin','qibla','sounds','display','about'];
+        for (const [i,id] of ids.entries()) {
+          const button = pair.locator('#m-' + id);
+          const visibleName = (await button.textContent()).trim();
+          assert.equal(visibleName, text.menu[i]);
+          await button.click();
+          const inner = pair.locator('#p-settings');
+          assert.equal(await inner.evaluate(e => getComputedStyle(e).direction), root[1]);
+          assert.equal(await pair.locator('#sub-h').textContent(), visibleName);
+          assert.equal(await pair.locator('#sub-h').evaluate(h => document.activeElement === h), true);
+          assert.equal(await pair.locator('#tabs').isVisible(), false);
+          const ax = await inner.ariaSnapshot();
+          assert.ok(ax.includes(visibleName));
+          assert.ok(!ax.includes('tablist'));
+          assert.deepEqual(await screen(), {cmd:'accessibilityScreen',paging:false,back:true});
+          if (id === 'display') {
+            assert.equal(await pair.getByRole('radio',{name:'العربية',exact:true}).getAttribute('lang'),'ar');
+            assert.equal(await pair.getByRole('radio',{name:'English',exact:true}).getAttribute('lang'),'en');
+          }
+          if (id === 'about') {
+            const version = pair.locator('#aboutVersion');
+            assert.equal(await version.textContent(), expectedVersion);
+            assert.ok((await version.ariaSnapshot()).includes(expectedVersion));
+            if (process.env.MQ_SCREENSHOTS) await pair.screenshot({path:path.join(process.env.MQ_SCREENSHOTS, `mawaqit-b24-${language}-about.png`)});
+          }
+          if (id === 'display') {
+            await pair.waitForTimeout(650); // earlier builds detached/reinserted tabs at 150ms and 600ms.
+            assert.equal(await pair.locator('#sub-h').evaluate(h => document.activeElement === h), true);
+            await pair.keyboard.press('Tab');
+            assert.equal(await pair.evaluate(() => !!document.activeElement.closest('#p-settings') && !document.activeElement.closest('#tabs')), true);
+          }
+          if (id === 'offsets') {
+            const [minus,plus] = await Promise.all(['#s-off-fajrm','#s-off-fajrp'].map(sel=>pair.locator(sel).evaluate(e=>e.getBoundingClientRect().left)));
+            assert.equal(minus < plus,language === 'en');
+          }
+          if (id === 'muezzin') {
+            const first = pair.locator('.mzrow').first();
+            const [select,preview] = await Promise.all(['.mzs','.mzp'].map(sel=>first.locator(sel).evaluate(e=>e.getBoundingClientRect().left)));
+            assert.equal(select < preview,language === 'en');
+            assert.equal((await first.ariaSnapshot()).match(/radio "/g).length,1);
+          }
+          if (process.env.MQ_SCREENSHOTS && id === 'offsets' && deviceArabic !== (language === 'ar')) await pair.screenshot({path:path.join(process.env.MQ_SCREENSHOTS, `mawaqit-full-${language}-offsets-mixed-device.png`)});
+          if (i % 2) await pair.evaluate(() => window.__mqBack()); else await pair.locator('#sub-back').click();
+          assert.equal(await button.evaluate(b => document.activeElement === b), true);
+          assert.equal(await pair.locator('#tabs').isVisible(), true);
+        }
+        await pair.locator('#t-times').click();
+        assert.equal(await pair.locator('#appTitle').evaluate(h => document.activeElement === h), true);
+        await pair.locator('button.pr[data-k="isha"]').click();
+        const prayer = pair.locator('#p-prayer');
+        assert.equal(await prayer.isVisible(),true);
+        assert.equal(await prayer.evaluate(e=>getComputedStyle(e).direction),root[1]);
+        assert.equal(await pair.locator('#prayer-h').evaluate(h=>document.activeElement===h),true);
+        assert.ok((await prayer.ariaSnapshot()).includes(text.back));
+        assert.deepEqual(await screen(),{cmd:'accessibilityScreen',paging:false,back:true});
+        assert.equal(await pair.locator('#tabs').isVisible(),false);
+        await pair.getByRole('button',{name:text.back,exact:true}).click();
+        assert.equal(await pair.locator('button.pr[data-k="isha"]').evaluate(b=>document.activeElement===b),true);
+        assert.deepEqual(await screen(),{cmd:'accessibilityScreen',paging:true,back:false});
       }
       assert.deepEqual(signatures[0], signatures[1]);
       await pairContext.close();
     }
-    const cal = await browser.newContext({viewport:{width:390,height:844}, timezoneId:'Asia/Kuwait', locale:'en-US', serviceWorkers:'block'});
-    await cal.addInitScript(() => {
-      window.__mqAppLanguage = 'en';
-      window.sent = [];
-      window.webkit = {messageHandlers:{MQA:{postMessage: message => window.sent.push(message)}}};
-      if (!localStorage.getItem('mq.settings')) localStorage.setItem('mq.settings', JSON.stringify({sfx:false, locMode:'city', city:'kuwait'}));
-    });
-    const calPage = await cal.newPage();
-    calPage.on('pageerror', error => errors.push(error));
-    await calPage.clock.setFixedTime(new Date('2026-12-17T10:00:00+03:00'));
-    await calPage.goto(`http://127.0.0.1:${server.address().port}`);
-    const timeRead = () => calPage.evaluate(() => window.__mq.state().today.t);
-    const rawAwqaf = await timeRead();
-    const openSetting = async id => {
-      await calPage.locator('#t-settings').click();
-      await calPage.locator('#m-' + id).click();
-    };
-    await openSetting('calc');
-    const method = name => calPage.getByRole('radio', {name, exact: true});
-    await method('Al-Sayegh').click();
-    await calPage.waitForFunction(() => window.sent.filter(m => m.cmd === 'schedule').at(-1)?.json?.includes('Maghrib'));
-    const approx = await timeRead();
-    assert.deepEqual(approx, {...rawAwqaf, maghrib: rawAwqaf.maghrib + 15*60e3});
-    await calPage.waitForFunction(ms => JSON.parse(window.sent.filter(m => m.cmd === 'schedule').at(-1).json).some(x => x.ms === ms && /Maghrib/.test(x.b)), approx.maghrib);
-    assert.match(await calPage.locator('#s-method-detail').textContent(), /does not use the published Al-Sayegh timetable/);
-    assert.equal(await method('Al-Sayegh').getAttribute('aria-describedby'), 's-method-detail');
-    if (process.env.MQ_SCREENSHOTS) { await method('Al-Sayegh').scrollIntoViewIfNeeded(); await calPage.screenshot({path:path.join(process.env.MQ_SCREENSHOTS, 'mawaqit-en-approximation.png')}); }
-    await calPage.locator('#sub-back').click();
-    await calPage.locator('#m-offsets').click();
-    assert.match(await calPage.locator('#settingsBody .hint').textContent(), /carry over/);
-    await calPage.locator('#s-off-maghribp').click();
-    await calPage.locator('#s-off-dhuhrm').click();
-    const adjusted = {...approx, maghrib:approx.maghrib + 60e3, dhuhr:approx.dhuhr - 60e3};
-    assert.deepEqual(await timeRead(), adjusted);
-    await calPage.waitForFunction(ms => JSON.parse(window.sent.filter(m => m.cmd === 'schedule').at(-1).json).some(x => x.ms === ms && /Maghrib/.test(x.b)), adjusted.maghrib);
-    await calPage.reload();
-    assert.deepEqual(await timeRead(), adjusted);
-    await openSetting('calc');
-    await method('Kuwait Ministry of Awqaf').click();
-    assert.deepEqual(await timeRead(), {...rawAwqaf, maghrib:rawAwqaf.maghrib + 60e3, dhuhr:rawAwqaf.dhuhr - 60e3});
-    await method('Al-Sayegh').click();
-    await calPage.locator('#sub-back').click();
-    await calPage.locator('#m-offsets').click();
-    await calPage.locator('#s-offreset').click();
-    assert.deepEqual(await timeRead(), approx);
-    await calPage.locator('#sub-back').click();
-    await calPage.locator('#m-loc').click();
-    await calPage.getByRole('radio', {name:'Dubai', exact:true}).click();
-    assert.deepEqual(Object.values(await timeRead()), Array(6).fill(NaN));
-    await calPage.waitForFunction(() => window.sent.filter(m => m.cmd === 'schedule').at(-1)?.json === '[]');
-    await calPage.locator('#sub-back').click();
-    await calPage.locator('#t-times').click();
-    assert.match(await calPage.locator('#locWarning').textContent(), /adhan are paused/);
-    assert.ok(!(await calPage.locator('#countVis').isVisible()));
-    await openSetting('display');
-    await calPage.locator('#s-lang .opt').nth(1).click();
-    await calPage.locator('#sub-back').click();
-    await calPage.locator('#m-calc').click();
-    assert.match(await calPage.locator('#s-method-detail').textContent(), /لا يستخدم جدول الصايغ المنشور/);
-    assert.equal(await method('الصايغ').getAttribute('aria-checked'), 'true');
-    await calPage.locator('#sub-back').click();
-    await calPage.locator('#m-offsets').click();
-    assert.match(await calPage.locator('#settingsBody .hint').textContent(), /تُطبّق على المواقيت والأذان/);
-    if (process.env.MQ_SCREENSHOTS) await calPage.screenshot({path:path.join(process.env.MQ_SCREENSHOTS, 'mawaqit-ar-offsets.png')});
-    await cal.close();
+    for (const migrateAuto of [false, true]) {
+      const cal = await browser.newContext({viewport:{width:390,height:844}, timezoneId:'Asia/Kuwait', locale:'en-US', serviceWorkers:'block'});
+      await cal.addInitScript(auto => {
+        window.__mqAppLanguage = 'en';
+        window.sent = [];
+        window.webkit = {messageHandlers:{MQA:{postMessage: message => window.sent.push(message)}}};
+        if (!localStorage.getItem('mq.settings')) localStorage.setItem('mq.settings', JSON.stringify({sfx:false, locMode:auto ? 'auto' : 'city', city:'kuwait', method:'sayeghApprox', offsets:{maghrib:3, dhuhr:-2}}));
+      }, migrateAuto);
+      const calPage = await cal.newPage();
+      calPage.on('pageerror', error => errors.push(error));
+      await calPage.clock.setFixedTime(new Date('2026-12-17T10:00:00+03:00'));
+      await calPage.goto(`http://127.0.0.1:${server.address().port}`);
+      const times = () => calPage.evaluate(() => window.__mq.state().today.t);
+      const settings = () => calPage.evaluate(() => JSON.parse(localStorage.getItem('mq.settings')));
+      const schedule = () => calPage.evaluate(() => window.sent.filter(m => m.cmd === 'schedule').map(m => JSON.parse(m.json)));
+      await calPage.waitForFunction(() => !!window.__mq);
+      await calPage.waitForTimeout(650);
+      assert.deepEqual(Object.values(await times()), Array(6).fill(NaN), 'no new approximate dates or fallback');
+      assert.equal((await settings()).method, 'sayeghApprox');
+      assert.deepEqual(await schedule(), [], 'launch does not replace or clear old schedule silently');
+      assert.match(await calPage.locator('#locWarning').textContent(), /Al-Sayegh calendar is not available/);
+      assert.ok(!(await calPage.locator('#countVis').isVisible()));
+      assert.ok(!(await calPage.locator('.plist').isVisible()));
+      if (!migrateAuto && process.env.MQ_SCREENSHOTS) await calPage.screenshot({path:path.join(process.env.MQ_SCREENSHOTS, 'mawaqit-post23-migration-en.png')});
+      await calPage.getByRole('button', {name:'Choose calculation method'}).click();
+      assert.equal(await calPage.locator('#sub-h').evaluate(h => document.activeElement === h), true);
+      assert.equal(await calPage.getByRole('radio', {name:/Sayegh/i}).count(), 0);
+      await calPage.getByRole('radio', {name:'Kuwait Ministry of Awqaf', exact:true}).click();
+      assert.equal((await settings()).method, 'kuwait');
+      assert.equal((await settings()).offsets.maghrib, 3);
+      assert.equal((await settings()).offsets.dhuhr, -2);
+      if (migrateAuto) {
+        assert.deepEqual(await schedule(), [[]], 'explicit replacement clears old timers when new GPS is pending');
+        await calPage.evaluate(() => {
+          const id = window.sent.filter(m => m.cmd === 'gpsStart').at(-1).id;
+          window.__mqGPS(id, 29.3759, 47.9774, Date.now(), null);
+        });
+      }
+      const replacement = (await times()).maghrib;
+      assert.equal(new Date(replacement).toISOString(), '2026-12-17T13:55:00.000Z');
+      await calPage.waitForFunction(ms => JSON.parse(window.sent.filter(m => m.cmd === 'schedule').at(-1)?.json || '[]').some(x => x.ms === ms && /Maghrib/.test(x.b)), replacement);
+      assert.equal((await schedule()).at(-1).some(x => x.ms === replacement + 15*60000), false);
+      await calPage.locator('#sub-back').click();
+      await calPage.locator('#t-times').click();
+      assert.ok(!(await calPage.locator('#methodChoiceBtn').isVisible()));
+      assert.ok(await calPage.locator('.plist').isVisible());
+      await calPage.reload();
+      assert.equal((await settings()).method, 'kuwait');
+      assert.equal((await settings()).offsets.maghrib, 3);
+      await cal.close();
+    }
     assert.deepEqual(errors, []);
     console.log('iOS page regressions passed: GPS and rescheduled alerts, Arabic/English tab order, visible and accessible countdown at boundaries, stable focus, and quiet settings.');
   } finally {

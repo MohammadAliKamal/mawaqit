@@ -53,7 +53,6 @@ var CITIES = [
 
 var METHOD_LIST = [
   ['kuwait', 'وزارة الأوقاف الكويتية', 'Kuwait Ministry of Awqaf'],
-  ['sayeghApprox', 'الصايغ', 'Al-Sayegh'],
   ['ummalqura', 'أم القرى (مكة المكرمة)', 'Umm al-Qura (Makkah)'],
   ['mwl', 'رابطة العالم الإسلامي', 'Muslim World League'],
   ['egypt', 'الهيئة المصرية العامة للمساحة', 'Egyptian General Authority of Survey'],
@@ -84,8 +83,8 @@ ar: {
  city: 'المدينة', lat: 'خط العرض', lon: 'خط الطول', placeName: 'اسم المكان (اختياري)',
  refreshLoc: 'تحديث الموقع الآن', locDefault: 'الموقع غير محدد بعد', locWait: 'جاري تحديد الموقع…', locOk: 'تم تحديد الموقع: {0}', locFail: 'تعذر تحديد الموقع. تأكد من السماح للموقع في إعدادات الجهاز. المواقيت الآن لـ {0}.',
  locUnconfirmed: 'الموقع الحالي غير مؤكد. المواقيت المعروضة لـ {0}.',
- sayeghRule: 'للكويت: يستخدم حساب الأوقاف في التطبيق مع تأخير المغرب ١٥ دقيقة. لا يستخدم جدول الصايغ المنشور.',
- sayeghUnavailable: 'خيار الصايغ يحتاج إلى موقع مؤكد في الكويت. المواقيت والأذان متوقفان لهذا الخيار. اختر مدينة كويتية أو طريقة حساب أخرى.',
+ legacyMethodWarning: 'تقويم الصايغ غير متاح في هذه النسخة. اختر طريقة حساب لعرض المواقيت واستبدال تنبيهات الأذان السابقة. وإذا أردت إيقاف التنبيهات السابقة الآن، أوقفها من الإعدادات.',
+ chooseMethod: 'اختيار طريقة الحساب',
  chooseCity: 'تغيير الموقع: {0}',
  calc: 'طريقة الحساب', method: 'طريقة الحساب', asrCalc: 'حساب العصر', asr1: 'الجمهور (شافعي ومالكي وحنبلي)', asr2: 'الحنفي',
  customHelp: 'الإعدادات اليدوية: ابدأت بقيم الطريقة التي اخترتها سابقا، عدّلها كما تريد.',
@@ -101,7 +100,7 @@ ar: {
  alertsWhich: 'الصلوات التي ينبّه لها', notifPerm: 'السماح بإشعارات النظام', notifGranted: 'إشعارات النظام مسموحة', notifDenied: 'إشعارات النظام ممنوعة من إعدادات الجهاز', notifUnsupported: 'الجهاز لا يدعم الإشعارات هنا',
  test: 'جرّب الصوت', alertNote: 'تنبيه الأذان يعمل ما دام التطبيق مفتوحا أو شغّالا في الخلفية. آيفون لا يسمح لتطبيقات الويب بالعمل والشاشة مقفلة.',
  stopAdhan: 'إيقاف الأذان', nTest: 'اختبار التنبيه (يرن بعد دقيقة)', nTestSet: 'سيرن التنبيه بعد دقيقة، يمكنك إغلاق التطبيق وقفل الشاشة', nNotif: 'السماح بالإشعارات', nBatt: 'السماح للتطبيق بالعمل في الخلفية (البطارية)', nWarn: 'تنبيه: لكي يرن الأذان والتطبيق مغلق: {0}', nNo1: 'الإشعارات متوقفة', nNo2: 'البطارية تقيّد التطبيق', timeFor: 'حان الآن موعد صلاة {0}', timeForSun: 'حان الآن موعد {0}',
- qibla: 'القبلة', qiblaDir: 'اتجاه القبلة من موقعك: {0} درجة من الشمال. المسافة إلى الكعبة {1} كم.',
+ qibla: 'القبلة', north: 'ش', qiblaDir: 'اتجاه القبلة من موقعك: {0} درجة من الشمال. المسافة إلى الكعبة {1} كم.',
  qStart: 'تشغيل البوصلة', qStop: 'إيقاف البوصلة', qHint: 'أمسك الجهاز مستويا وأبعده عن المعادن والمغناطيس. عند التوجه الصحيح يهتز الجهاز ويصدر الصوت الذي اخترته. أثناء الدوران تسمع نقرات: كلما قرب الاتجاه أسرع صوتها، والنقر في الأذن اليمنى معناه لف يمينا.',
  qNoSensor: 'لا يوجد حساس بوصلة في هذا الجهاز أو المتصفح، أو لم يتم السماح له.', qDenied: 'لم يتم السماح باستخدام حساس الاتجاه. فعّله من إعدادات الجهاز.',
  selected: 'تم الاختيار', mzPerPrayerT: 'مؤذن {0}', mzDefault: 'المؤذن العام (الافتراضي)', mzRowHint: 'لاختيار مؤذن لصلاة معينة، افتح الصلاة من صفحة المواقيت.', backTimes: 'رجوع إلى المواقيت',
@@ -115,7 +114,7 @@ ar: {
  dev: 'المطوّر: محمد علي كمال', telegram: 'تيليجرام', github: 'جيت هب', email: 'البريد الإلكتروني', version: 'الإصدار {0}',
  settingsT: 'الإعدادات', back: 'رجوع إلى قائمة الإعدادات', menuHint: 'اختر قسما لفتحه',
  muezzinT: 'صوت المؤذن', mzPick: 'اختر المؤذن', mzFajrL: 'مؤذن الفجر', mzSame: 'نفس المؤذن', mzPlay: 'تشغيل', mzStop: 'إيقاف', mzNote: 'يُحمَّل صوت المؤذن عند أول استماع ثم يُحفظ في جهازك ويعمل بدون إنترنت. الاستماع هنا مقطع قصير فقط.',
- aboutBio: 'نبذة', devH: 'المطوّر', devName: 'محمد علي كمال', accH: 'حساباتي', verH: 'الإصدار',
+ aboutBio: 'نبذة', devH: 'المطوّر', devName: 'محمد علي كمال', accH: 'حساباتي', verH: 'الإصدار', versionValue: '{0}، البنية {1}', webBuild: 'نسخة الويب {0}', versionUnknown: 'غير متاح',
 
  mz_afasy: 'مشاري العفاسي', mz_afasy_fajr: 'مشاري العفاسي (أذان الفجر)', mz_zahrani: 'منصور الزهراني', mz_qatami: 'ناصر القطامي', mz_filkawi: 'ياسر الفيلكاوي', mz_ali_mulla: 'علي ملا (أذان مكة)', mz_minshawi: 'محمد صديق المنشاوي',
  mz_abdulbasit: 'عبد الباسط عبد الصمد', mz_abdulbasit_fajr: 'عبد الباسط عبد الصمد (أذان الفجر)', mz_haram: 'أذان الحرم المكي', mz_haram_fajr: 'أذان الحرم المكي (الفجر)', mz_madani: 'أذان المسجد النبوي', mz_madani_fajr: 'أذان المسجد النبوي (الفجر)',
@@ -134,8 +133,8 @@ en: {
  city: 'City', lat: 'Latitude', lon: 'Longitude', placeName: 'Place name (optional)',
  refreshLoc: 'Update location now', locDefault: 'Location not set yet', locWait: 'Finding your location…', locOk: 'Location set: {0}', locFail: 'Could not get your location. Allow location in device settings. Times are for {0} for now.',
  locUnconfirmed: 'Current location not confirmed. Times shown are for {0}.',
- sayeghRule: 'For Kuwait: uses the app’s Kuwait Awqaf calculation, with Maghrib 15 minutes later. It does not use the published Al-Sayegh timetable.',
- sayeghUnavailable: 'The Al-Sayegh option needs a confirmed Kuwait location. Prayer times and adhan are paused for this option. Choose a Kuwaiti city or another calculation method.',
+ legacyMethodWarning: 'The Al-Sayegh calendar is not available in this version. Choose a calculation method to see prayer times and replace previous alerts. To stop previous alerts now, turn them off in Settings.',
+ chooseMethod: 'Choose calculation method',
  chooseCity: 'Change location: {0}',
  calc: 'Calculation method', method: 'Calculation method', asrCalc: 'Asr calculation', asr1: 'Standard (Shafi, Maliki, Hanbali)', asr2: 'Hanafi',
  customHelp: 'Manual settings start from the method you chose before. Change them as you like.',
@@ -151,7 +150,7 @@ en: {
  alertsWhich: 'Prayers to alert for', notifPerm: 'Allow system notifications', notifGranted: 'System notifications allowed', notifDenied: 'System notifications are blocked in device settings', notifUnsupported: 'Notifications are not supported here',
  test: 'Test sound', alertNote: 'Adhan alerts work while the app is open or running in the background. iPhone does not let web apps run while the screen is locked.',
  stopAdhan: 'Stop adhan', nTest: 'Test alert (rings in 1 minute)', nTestSet: 'The alert will ring in one minute. You can close the app and lock the screen.', nNotif: 'Allow notifications', nBatt: 'Let the app run in the background (battery)', nWarn: 'To hear the adhan while the app is closed: {0}', nNo1: 'notifications are off', nNo2: 'battery restricts the app', timeFor: 'It is time for {0}', timeForSun: 'It is time for {0}',
- qibla: 'Qibla', qiblaDir: 'Qibla from your location: {0} degrees from north. Distance to the Kaaba {1} km.',
+ qibla: 'Qibla', north: 'N', qiblaDir: 'Qibla from your location: {0} degrees from north. Distance to the Kaaba {1} km.',
  qStart: 'Start compass', qStop: 'Stop compass', qHint: 'Hold the device flat and away from metal and magnets. When you face the right direction the device vibrates and plays your chosen sound. While turning you hear ticks: the closer, the faster. A tick in your right ear means turn right.',
  qNoSensor: 'No compass sensor in this device or browser, or access was not allowed.', qDenied: 'Motion sensor access was not allowed. Enable it in device settings.',
  selected: 'Selected', mzPerPrayerT: 'Muezzin for {0}', mzDefault: 'General muezzin (default)', mzRowHint: 'To choose a muezzin for one prayer, open that prayer from the times page.', backTimes: 'Back to prayer times',
@@ -165,7 +164,7 @@ en: {
  dev: 'Developer: Mohammad Ali Kamal', telegram: 'Telegram', github: 'GitHub', email: 'Email', version: 'Version {0}',
  settingsT: 'Settings', back: 'Back to settings menu', menuHint: 'Choose a section to open it',
  muezzinT: 'Muezzin voice', mzPick: 'Choose the muezzin', mzFajrL: 'Fajr muezzin', mzSame: 'Same muezzin', mzPlay: 'Play', mzStop: 'Stop', mzNote: 'A muezzin voice downloads the first time you listen, then is kept on your device and works offline. Listening here plays a short clip only.',
- aboutBio: 'About', devH: 'Developer', devName: 'Mohammad Ali Kamal', accH: 'My accounts', verH: 'Version',
+ aboutBio: 'About', devH: 'Developer', devName: 'Mohammad Ali Kamal', accH: 'My accounts', verH: 'Version', versionValue: '{0}, build {1}', webBuild: 'Web build {0}', versionUnknown: 'Unavailable',
 
  mz_afasy: 'Mishary Alafasy', mz_afasy_fajr: 'Mishary Alafasy (Fajr adhan)', mz_zahrani: 'Mansour Al-Zahrani', mz_qatami: 'Nasser Al-Qatami', mz_filkawi: 'Yasser Al-Filkawi', mz_ali_mulla: 'Ali Mulla (Makkah adhan)', mz_minshawi: 'Mohamed Siddiq El-Minshawi',
  mz_abdulbasit: 'Abdul Basit Abdus Samad', mz_abdulbasit_fajr: 'Abdul Basit Abdus Samad (Fajr)', mz_haram: 'Masjid al-Haram adhan (Makkah)', mz_haram_fajr: 'Masjid al-Haram adhan (Fajr)', mz_madani: 'Masjid an-Nabawi adhan (Madinah)', mz_madani_fajr: 'Masjid an-Nabawi adhan (Fajr)',
@@ -184,6 +183,8 @@ var DEF = {
   compassAdj: 0, sfx: true, vol: 0.6, tapSound: 'soft'
 };
 var S = load();
+// Preserve the old private beta setting until its tester makes an explicit choice.
+function hasRetiredMethod() { return S.method === 'sayeghApprox'; }
 function load() {
   var s;
   try { s = JSON.parse(localStorage.getItem('mq.settings') || '{}'); } catch (e) { s = {}; }
@@ -207,6 +208,7 @@ else if (window.webkit && window.webkit.messageHandlers && window.webkit.message
     heading: function (on) { try { mqh.postMessage({ cmd: on ? 'headingStart' : 'headingStop' }); } catch (e) {} },
     gps: function (cmd, id, lastFixMs) { mqh.postMessage({ cmd: cmd, id: id, lastFixMs: lastFixMs || 0 }); },
     language: function (lang) { mqh.postMessage({ cmd: 'language', lang: lang }); },
+    accessibilityScreen: function (paging, back) { mqh.postMessage({ cmd: 'accessibilityScreen', paging: paging, back: back }); },
     status: function () { try { return JSON.stringify(window.__mqStatus || { notif: true, battery: true }); } catch (e) { return '{"notif":true,"battery":true}'; } }
   };
 }
@@ -221,7 +223,8 @@ function doSync() {
     var list = [], loc = getLoc(), now = Date.now();
     // While waiting for the current location, leave previously scheduled alerts alone.
     // Never install a fallback city's schedule; opting out of alerts can still clear it.
-    if (IOS && S.alertsOn && S.locMode === 'auto' && iosGPSState !== 'ready' && S.method !== 'sayeghApprox') return;
+    if (S.alertsOn && hasRetiredMethod()) return;
+    if (IOS && S.alertsOn && S.locMode === 'auto' && iosGPSState !== 'ready') return;
     if (S.alertsOn) for (var o = 0; o < 30; o++) {
       var r = dayTimes(o, loc);
       PN.forEach(function (k) {
@@ -241,6 +244,11 @@ function L() {
   return (navigator.language || 'ar').toLowerCase().indexOf('en') === 0 ? 'en' : 'ar';
 }
 function t(k) { var s = I[L()][k]; if (s == null) s = I.ar[k] || k; for (var i = 1; i < arguments.length; i++) s = s.replace('{' + (i - 1) + '}', arguments[i]); return s; }
+function versionText() {
+  var info = IOS && window.__mqBuildInfo;
+  if (info && typeof info.version === 'string' && typeof info.build === 'string') return t('versionValue', info.version, info.build);
+  return IOS ? t('versionUnknown') : t('webBuild', nd(VERSION));
+}
 function nd(x) { x = String(x); if (L() !== 'ar') return x; return x.replace(/[0-9]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }).replace(/\./g, '٫'); }
 function locTag() { return L() === 'ar' ? 'ar-u-nu-arab' : 'en-US'; }
 function pName(k, y, m, d) { if (k === 'dhuhr' && y != null && new Date(Date.UTC(y, m - 1, d, 12)).getUTCDay() === 5) return t('jumuah'); return t(k); }
@@ -270,29 +278,29 @@ function refreshGPS(manual) {
     iosGPS = Date.now() + ':' + (++iosGPSSerial);
     iosGPSManual = manual;
     iosGPSState = 'pending';
-    gpsMsg = t('locWait'); rebuildLocStatus(); renderLocationWarning();
+    gpsMsg = 'locWait'; rebuildLocStatus(); renderLocationWarning();
     NA.gps('gpsStart', iosGPS, S.lastLoc && S.lastLoc.fixTs);
     return;
   }
-  if (!navigator.geolocation) { gpsMsg = t('locFail', getLoc().name); rebuildLocStatus(); return; }
-  if (gpsBusy) return; gpsBusy = true; gpsMsg = t('locWait'); rebuildLocStatus();
+  if (!navigator.geolocation) { gpsMsg = 'locFail'; rebuildLocStatus(); return; }
+  if (gpsBusy) return; gpsBusy = true; gpsMsg = 'locWait'; rebuildLocStatus();
   navigator.geolocation.getCurrentPosition(function (p) {
     gotPos(p.coords.latitude, p.coords.longitude, Date.now());
   }, function () {
-    gpsBusy = false; gpsMsg = t('locFail', getLoc().name); rebuildLocStatus(); if (manual) announce(gpsMsg);
+    gpsBusy = false; gpsMsg = 'locFail'; rebuildLocStatus(); if (manual) announce(t(gpsMsg, getLoc().name));
   }, { enableHighAccuracy: false, timeout: 15000, maximumAge: manual ? 0 : 600000 });
 }
 window.__mqGPSAwait = function (id) {
   if (id !== iosGPS || S.locMode !== 'auto') return;
-  iosGPSState = 'pending'; gpsMsg = t('locWait'); rebuildLocStatus();
-  if (S.method === 'sayeghApprox') { invalidate(); renderAll(); } else renderLocationWarning();
+  iosGPSState = 'pending'; gpsMsg = 'locWait'; rebuildLocStatus();
+  renderLocationWarning();
 };
 window.__mqGPS = function (id, lat, lon, ts, err) {
   if (id !== iosGPS || S.locMode !== 'auto') return;
   if (err) {
-    iosGPSState = 'failed'; gpsMsg = t('locFail', getLoc().name);
+    iosGPSState = 'failed'; gpsMsg = 'locFail';
     rebuildLocStatus();
-    if (S.method === 'sayeghApprox') { invalidate(); renderAll(); } else renderLocationWarning();
+    renderLocationWarning();
     // Both visible status fields are already live regions.
     iosGPSManual = false;
     return;
@@ -312,9 +320,9 @@ function gotPos(lat, lon, ts, manual, recheck) {
   if (IOS) iosGPSZone = deviceTz();
   if (IOS && old && !moved && !manual) {
     old.ts = Date.now(); old.fixTs = ts; persist();
-    if (zoneChanged || (recheck && S.method === 'sayeghApprox')) { invalidate(); renderAll(); }
+    if (zoneChanged) { invalidate(); renderAll(); }
     else if (recheck) nativeSync();
-    gpsMsg = t('locOk', getLoc().name); rebuildLocStatus(); renderLocationWarning();
+    gpsMsg = 'locOk'; rebuildLocStatus(); renderLocationWarning();
     return;
   }
   var best = null, bd = 1e9;
@@ -323,7 +331,7 @@ function gotPos(lat, lon, ts, manual, recheck) {
   var f = { lat: lat, lon: lon, ts: Date.now(), fixTs: ts,
     name: name || { ar: lat.toFixed(2).replace(/[0-9]/g, arabicDigit).replace('.', '٫') + '، ' + lon.toFixed(2).replace(/[0-9]/g, arabicDigit).replace('.', '٫'), en: lat.toFixed(2) + ', ' + lon.toFixed(2) } };
   S.lastLoc = f;
-  persist(); gpsMsg = t('locOk', getLoc().name); invalidate(); renderAll(); rebuildLocStatus();
+  persist(); gpsMsg = 'locOk'; invalidate(); renderAll(); rebuildLocStatus();
   if (Q.on || !$('#p-qibla').hidden) qInit();
   if (!name && navigator.onLine) reverseGeocode(f);
 }
@@ -337,7 +345,7 @@ function reverseGeocode(fix) {
     if (S.locMode === 'auto' && S.lastLoc === fix && (r[0] || r[1])) {
       fix.name = { ar: r[0] || r[1], en: r[1] || r[0] }; persist();
       var loc = getLoc(); renderCity(loc);
-      if (!IOS || iosGPSState === 'ready') { gpsMsg = t('locOk', loc.name); rebuildLocStatus(); }
+      if (!IOS || iosGPSState === 'ready') { gpsMsg = 'locOk'; rebuildLocStatus(); }
       if (Q.on || !$('#p-qibla').hidden) qInit();
     }
   }).catch(function () {});
@@ -353,7 +361,7 @@ function params(y, m, d) {
     var c = S.custom;
     p = { fajr: +c.fajr, shurooq: +c.shurooq, maghrib: c.maghribMode === 'min' ? { min: +c.maghribVal } : { angle: +c.maghribVal }, isha: c.ishaMode === 'min' ? { min: +c.ishaVal } : { angle: +c.ishaVal } };
   } else {
-    var mm = S.method === 'sayeghApprox' ? PT.METHODS.kuwait : (PT.METHODS[S.method] || PT.METHODS.kuwait);
+    var mm = PT.METHODS[S.method] || PT.METHODS.kuwait;
     p = { fajr: mm.fajr, shurooq: 0.833, maghrib: mm.maghrib || null, isha: mm.isha };
     if (mm.ramadanIsha && hijriMonth(y, m, d) === 9) p.isha = { min: mm.ramadanIsha };
   }
@@ -364,29 +372,23 @@ function tzParts(ms, tz) {
   p.forEach(function (x) { o[x.type] = +x.value; }); return { y: o.year, m: o.month, d: o.day };
 }
 function inKuwaitBounds(loc) { return loc.lat > 28.5 && loc.lat < 30.2 && loc.lon > 46.4 && loc.lon < 48.6; }
-function canUseApprox(loc) {
-  // Same local coverage as the existing Awqaf calculation, plus a Kuwait timezone check.
-  // Do not install Kuwait schedules while automatic location is unconfirmed.
-  return !loc.pending && loc.tz === 'Asia/Kuwait' && inKuwaitBounds(loc) && (!IOS || S.locMode !== 'auto' || iosGPSState === 'ready');
-}
 var cache = {};
 function invalidate() { cache = {}; }
 function dayTimes(off, loc) {
   loc = loc || getLoc();
   var tp = tzParts(Date.now(), loc.tz);
-  var approximate = S.method === 'sayeghApprox', unavailable = approximate && !canUseApprox(loc);
+  var unavailable = hasRetiredMethod();
   var key = [off, loc.lat, loc.lon, loc.tz, S.method, unavailable, S.asr, JSON.stringify(S.custom), JSON.stringify(S.offsets), tp.y, tp.m, tp.d].join('|');
   if (cache[key]) return cache[key];
   var u = new Date(Date.UTC(tp.y, tp.m - 1, tp.d + off));
   var y = u.getUTCFullYear(), m = u.getUTCMonth() + 1, d = u.getUTCDate();
   var clat = loc.lat, clon = loc.lon;
   // Kuwait's official (Awqaf) timetable is one table for the whole country, computed for Kuwait City
-  if ((S.method === 'kuwait' || approximate) && inKuwaitBounds(loc)) { clat = 29.3759; clon = 47.9774; }
+  if (S.method === 'kuwait' && inKuwaitBounds(loc)) { clat = 29.3759; clon = 47.9774; }
   var raw = unavailable ? {} : PT.compute(y, m, d, clat, clon, params(y, m, d)), out = {};
   PN.forEach(function (k) {
     if (!Number.isFinite(raw[k])) { out[k] = NaN; return; }
-    var methodOffset = approximate && k === 'maghrib' ? 15 : 0;
-    out[k] = raw[k] + (methodOffset + (+S.offsets[k] || 0)) * 60000;
+    out[k] = raw[k] + (+S.offsets[k] || 0) * 60000;
   });
   var r = { y: y, m: m, d: d, t: out, tz: loc.tz }; cache[key] = r; return r;
 }
@@ -494,7 +496,8 @@ function renderStatic() {
   $('#todayBtn').textContent = t('backToday');
   $('#carousel').setAttribute('dir', lg === 'ar' ? 'rtl' : 'ltr');
   $('#alertStop').textContent = t('stopAdhan');
-  $('#qTitle').textContent = t('qibla'); $('#sTitle').textContent = t('t_settings');
+  setText($('#qTitle'), t('qibla')); setText($('#qNorth'), t('north')); setText($('#sTitle'), t('t_settings'));
+  rebuildLocStatus();
   $('#apple-title') && 0;
 }
 function setText(node, value) {
@@ -508,7 +511,7 @@ var slideView;
 function renderSlides(focusHead) {
   var car = $('#carousel'), off = dayOffset, loc = getLoc(), st = state(Date.now()), r = dayTimes(off, loc), dt = fmtDates(r);
   if (!slideView) {
-    var root = el('<section class="slide" data-rel="0"><div class="dayhead"><h2 tabindex="-1"></h2><div class="h"></div></div><ul class="plist"></ul></section>');
+    var root = el('<div class="slide" data-rel="0"><header class="dayhead"><h2 tabindex="-1"><span class="gregorian" aria-hidden="true"></span><span class="h" aria-hidden="true"></span></h2></header><ul class="plist"></ul></div>');
     car.appendChild(root);
     var rows = {}, list = root.querySelector('ul');
     PN.forEach(function (k) {
@@ -520,13 +523,17 @@ function renderSlides(focusHead) {
       li.appendChild(item); list.appendChild(li);
       rows[k] = { li: li, item: item, name: item.querySelector('.pr-name'), current: item.querySelector('.tag'), next: item.querySelector('.tag2'), time: item.querySelector('.tm'), speech: item.querySelector('.pr-speech') };
     });
-    slideView = { root: root, head: root.querySelector('h2'), hijri: root.querySelector('.h'), rows: rows };
+    slideView = { root: root, list: list, head: root.querySelector('h2'), gregorian: root.querySelector('.gregorian'), hijri: root.querySelector('.h'), rows: rows };
     recenter();
   }
   var sep = L() === 'ar' ? '، ' : ', ', dir = L() === 'ar' ? 'rtl' : 'ltr';
   var label = off === 0 ? t('today') : off === 1 ? t('tomorrow') : off === -1 ? t('yesterday') : '';
-  setAttr(slideView.root, 'dir', dir); setAttr(slideView.root, 'data-off', String(off)); setAttr(slideView.root, 'aria-label', dt.g);
-  setText(slideView.head, (label ? label + sep : '') + dt.g); setText(slideView.hijri, dt.h);
+  setAttr(slideView.root, 'dir', dir); setAttr(slideView.root, 'data-off', String(off));
+  slideView.list.hidden = hasRetiredMethod();
+  // The date belongs to this heading only, not the accessible name of the whole slide.
+  var dateTitle = (label ? label + sep : '') + dt.g;
+  setAttr(slideView.head, 'aria-label', dateTitle + (dt.h ? sep + dt.h : ''));
+  setText(slideView.gregorian, dateTitle); setText(slideView.hijri, dt.h);
   PN.forEach(function (k) {
     var row = slideView.rows[k], isCur = !!(off === 0 && st.cur && st.cur.k === k && st.cur.r.y === r.y && st.cur.r.m === r.m && st.cur.r.d === r.d);
     var isNext = !!(st.next && st.next.k === k && st.next.r.y === r.y && st.next.r.m === r.m && st.next.r.d === r.d);
@@ -557,8 +564,11 @@ function goDay(o, focus) {
 function renderLocationWarning() {
   var el = $('#locWarning');
   var loc = getLoc();
-  var msg = S.method === 'sayeghApprox' && !canUseApprox(loc) ? t('sayeghUnavailable') :
+  var retired = hasRetiredMethod();
+  var msg = retired ? t('legacyMethodWarning') :
     IOS && S.locMode === 'auto' && iosGPSState !== 'ready' ? t('locUnconfirmed', loc.name) : '';
+  $('#methodChoiceBtn').hidden = !retired;
+  setText($('#methodChoiceBtn'), t('chooseMethod'));
   el.hidden = !msg;
   if (el.textContent !== msg) el.textContent = msg;
 }
@@ -640,9 +650,13 @@ function fireAlert(k, r) {
 // Keep the same tab nodes: removing and reinserting a focused accessibility subtree
 // on a timer can discard the cursor on iOS. `hidden` removes the tab bar from both
 // layout and the accessibility tree while an inner page is open.
+var lastNativeA11yScreen;
 function syncTabsAccess() {
   var nav = $('#tabs'), inner = !$('#p-prayer').hidden || (!$('#p-settings').hidden && !!sPage);
   if (nav.hidden !== inner) nav.hidden = inner;
+  var paging = !$('#p-times').hidden && !inner;
+  var screen = (paging ? 'p' : '') + (inner ? 'b' : '');
+  if (IOS && lastNativeA11yScreen !== screen) { NA.accessibilityScreen(paging, inner); lastNativeA11yScreen = screen; }
   nav.querySelectorAll('button').forEach(function (b) {
     var idx = !inner && b.getAttribute('aria-selected') === 'true' ? 0 : -1;
     if (b.tabIndex !== idx) b.tabIndex = idx;
@@ -658,7 +672,13 @@ function showTab(id, focusTab) {
   tap('tab');
 }
 TABS.forEach(function (n, i) {
-  $('#t-' + n).addEventListener('click', function () { unlock(); showTab(n); });
+  $('#t-' + n).addEventListener('click', function () {
+    unlock();
+    if (n === 'settings') sPage = null;
+    showTab(n);
+    var headings = {times:'#appTitle', qibla:'#qTitle', settings:'#sTitle'};
+    $(headings[n]).focus({ preventScroll:true });
+  });
   $('#t-' + n).addEventListener('keydown', function (e) {
     var d = e.key === 'ArrowLeft' ? (document.dir === 'rtl' ? 1 : -1) : e.key === 'ArrowRight' ? (document.dir === 'rtl' ? -1 : 1) : 0; if (!d) return;
     e.preventDefault(); e.stopPropagation();
@@ -672,17 +692,19 @@ function mzPickerRows(g, list, cur, onPick) {
     var id = o[0], nm = o[1];
     var r = el('<div class="row mzrow"><button type="button" class="btn opt mzs" role="radio" aria-checked="' + (cur === id) + '">' + esc(nm) + '</button>' + (id === 'default' ? '' : '<button type="button" class="btn mzp" aria-label="' + esc(t('mzPlay') + ': ' + nm) + '">' + esc(t('mzPlay')) + '</button>') + '</div>'); g.appendChild(r);
     var sb = r.querySelector('.mzs');
+    sb.setAttribute('aria-label', nm);
     sb.addEventListener('click', function () {
       tap(); onPick(id);
       [].forEach.call(g.querySelectorAll('.mzs'), function (x) { x.setAttribute('aria-checked', 'false'); });
       sb.setAttribute('aria-checked', 'true');
     });
     var pb = r.querySelector('.mzp');
+    if (pb) pb.dataset.name = nm;
     if (pb) pb.addEventListener('click', function () {
       unlock();
       var reset = function () { pb.dataset.on = ''; pb.textContent = t('mzPlay'); pb.setAttribute('aria-label', t('mzPlay') + ': ' + nm); };
       if (playing === 'm/' + id + '_t2_v3' && pb.dataset.on === '1') { stopAudio(); return; }
-      [].forEach.call(g.querySelectorAll('.mzp'), function (x) { x.dataset.on = ''; x.textContent = t('mzPlay'); });
+      [].forEach.call(g.querySelectorAll('.mzp'), function (x) { x.dataset.on = ''; x.textContent = t('mzPlay'); x.setAttribute('aria-label', t('mzPlay') + ': ' + x.dataset.name); });
       pb.dataset.on = '1'; pb.textContent = t('mzStop'); pb.setAttribute('aria-label', t('mzStop') + ': ' + nm);
       playFile('m/' + id + '_t2_v3', 1, 22, reset);
     });
@@ -694,7 +716,7 @@ var mzPrayer = null;
 function openMzPage(k) {
   mzPrayer = k;
   TABS.forEach(function (n) { $('#p-' + n).hidden = true; });
-  $('#p-prayer').hidden = false; syncTabsAccess();
+  $('#p-prayer').hidden = false; document.querySelector('header.top').hidden = true; syncTabsAccess();
   var B = $('#prayerBody'); B.innerHTML = '';
   var hd = el('<div class="subhead"><button type="button" class="btn" id="prayer-back">' + esc(t('backTimes')) + '</button><h2 id="prayer-h" tabindex="-1">' + esc(t('mzPerPrayerT', t(k))) + '</h2></div>'); B.appendChild(hd);
   hd.querySelector('button').addEventListener('click', function () { tap(); closeMzPage(); });
@@ -702,24 +724,19 @@ function openMzPage(k) {
   var cur = (S.muezzinBy && S.muezzinBy[k]) || 'default';
   if (cur !== 'default' && MZ.indexOf(cur) < 0) cur = 'default';
   mzPickerRows(g, [['default', t('mzDefault')]].concat(MZ.map(function (id) { return [id, t('mz_' + id)]; })), cur, function (id) { if (!S.muezzinBy) S.muezzinBy = {}; S.muezzinBy[k] = id; save(); });
-  window.scrollTo(0, 0);
+  $('#p-prayer').scrollTop = 0;
   var h = $('#prayer-h'); if (h) h.focus({ preventScroll: true });
 }
 function closeMzPage() {
   var k = mzPrayer;
   $('#p-prayer').hidden = true; mzPrayer = null;
   showTab('times');
-  window.scrollTo(0, 0);
   var b = k && document.querySelector('#carousel .slide[data-rel="0"] button.pr[data-k="' + k + '"]');
   if (b) b.focus({ preventScroll: true });
 }
 function mqBack() {
   if (!$('#p-prayer').hidden) { closeMzPage(); return true; }
-  if (!$('#p-settings').hidden) {
-    if (sPage) { var cur = sPage; buildSettings(null, null); var f = document.getElementById('m-' + cur); if (f) f.focus(); window.scrollTo(0, 0); }
-    return true;
-  }
-  if (!$('#p-qibla').hidden) return true;
+  if (!$('#p-settings').hidden && sPage) { closeSettingsPage(); return true; }
   return false;
 }
 window.__mqBack = mqBack;
@@ -839,7 +856,7 @@ var sid = 0;
 var sPage = null;
 function buildSettings(focusId, page) {
   if (page !== undefined) sPage = page; var P = sPage;
-  var B = $('#settingsBody'), scroll = $('#p-settings').scrollTop, lg = L(); B.innerHTML = ''; sid = 0; var g;
+  var B = $('#settingsBody'), scroll = $('#p-settings').scrollTop; B.innerHTML = ''; sid = 0; var g;
   function restoreFocus() {
     if (!focusId) return;
     var f = document.getElementById(focusId);
@@ -847,13 +864,13 @@ function buildSettings(focusId, page) {
     $('#p-settings').scrollTop = scroll;
   }
   function group(title) { g = el('<section class="group" aria-labelledby="g' + (++sid) + '"><h3 id="g' + sid + '">' + esc(title) + '</h3></section>'); B.appendChild(g); return g; }
-  function select(id, label, list, val, fn, note) {
-    var r = el('<div class="row optrow" id="' + id + '" tabindex="-1"><span class="lab" id="' + id + 'l">' + esc(label) + '</span>' + (note ? '<small id="' + id + '-detail">' + esc(note) + '</small>' : '') + '<div class="olist" role="radiogroup" aria-labelledby="' + id + 'l"></div></div>'); g.appendChild(r);
+  function select(id, label, list, val, fn) {
+    var r = el('<div class="row optrow" id="' + id + '" tabindex="-1"><span class="lab" id="' + id + 'l">' + esc(label) + '</span><div class="olist" role="radiogroup" aria-labelledby="' + id + 'l"></div></div>'); g.appendChild(r);
     var box = r.querySelector('.olist');
     list.forEach(function (o) {
       var b = el('<button type="button" class="btn opt" role="radio" aria-checked="' + (String(o[0]) === String(val)) + '">' + esc(o[1]) + '</button>'); box.appendChild(b);
       b.setAttribute('aria-label', o[1]);
-      if (note && o[0] === 'sayeghApprox') b.setAttribute('aria-describedby', id + '-detail');
+      if (o[2]) b.lang = o[2];
       b.addEventListener('click', function () {
         tap();
         [].forEach.call(box.querySelectorAll('.opt'), function (x) { x.setAttribute('aria-checked', 'false'); });
@@ -882,15 +899,15 @@ function buildSettings(focusId, page) {
   if (!P) {
     
     var ml = el('<nav class="smenu" aria-label="' + esc(t('settingsT')) + '"></nav>'); B.appendChild(ml);
-    [['loc', t('loc')], ['calc', t('calc')], ['offsets', t('offsets')], ['alerts', t('alerts')], ['muezzin', t('muezzinT')], ['qibla', t('qs')], ['sounds', t('sounds')], ['display', t('display')], ['about', t('about')]].forEach(function (p) { var b = el('<button type="button" class="btn menu" id="m-' + p[0] + '"><span>' + esc(p[1]) + '</span><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'); ml.appendChild(b); b.addEventListener('click', function () { tap(); buildSettings(null, p[0]); var hh = $('#sub-h'); if (hh) hh.focus(); window.scrollTo(0, 0); }); });
-    B.appendChild(el('<p class="hint" id="verLine">' + esc(t('verH') + ': ' + nd(VERSION)) + '</p>'));
+    [['loc', t('loc')], ['calc', t('calc')], ['offsets', t('offsets')], ['alerts', t('alerts')], ['muezzin', t('muezzinT')], ['qibla', t('qs')], ['sounds', t('sounds')], ['display', t('display')], ['about', t('about')]].forEach(function (p) { var b = el('<button type="button" class="btn menu" id="m-' + p[0] + '"><span>' + esc(p[1]) + '</span><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'); ml.appendChild(b); b.addEventListener('click', function () { tap(); enterSettingsPage(p[0]); }); });
+    B.appendChild(el('<p class="hint" id="verLine">' + esc(t('verH') + ': ' + versionText()) + '</p>'));
     syncTabsAccess();
     restoreFocus();
     return;
   }
   var pt = { loc: 'loc', calc: 'calc', offsets: 'offsets', alerts: 'alerts', muezzin: 'muezzinT', qibla: 'qs', sounds: 'sounds', display: 'display', about: 'about' };
   var hd = el('<div class="subhead"><button type="button" class="btn" id="sub-back">' + esc(t('back')) + '</button><h2 id="sub-h" tabindex="-1">' + esc(t(pt[P])) + '</h2></div>'); B.appendChild(hd);
-  hd.querySelector('button').addEventListener('click', function () { tap(); var cur = P; buildSettings(null, null); var f = document.getElementById('m-' + cur); if (f) f.focus(); window.scrollTo(0, 0); });
+  hd.querySelector('button').addEventListener('click', function () { tap(); closeSettingsPage(); });
   if (P === 'loc') {
   // location
   group(t('loc'));
@@ -905,8 +922,12 @@ function buildSettings(focusId, page) {
   group(t('calc'));
   select('s-method', t('method'), METHOD_LIST.map(function (m) { return [m[0], L() === 'ar' ? m[1] : m[2]]; }), S.method, function (v) {
     if (v === 'custom' && S.method !== 'custom') { var pp = params(1, 1, 1); S.custom.fajr = pp.fajr; S.custom.shurooq = 0.833; S.custom.maghribMode = pp.maghrib && pp.maghrib.angle != null ? 'angle' : 'min'; S.custom.maghribVal = pp.maghrib ? (pp.maghrib.angle != null ? pp.maghrib.angle : pp.maghrib.min) : 0; S.custom.ishaMode = pp.isha.min != null ? 'min' : 'angle'; S.custom.ishaVal = pp.isha.min != null ? pp.isha.min : pp.isha.angle; }
-    S.method = v; changed('s-method', true);
-  }, t('sayeghRule'));
+    var retiring = hasRetiredMethod();
+    S.method = v;
+    // An explicit replacement must not keep the retired method's alerts while fresh GPS is pending.
+    if (retiring && IOS && S.locMode === 'auto' && iosGPSState !== 'ready') { NA.schedule('[]'); }
+    changed('s-method', true);
+  });
   select('s-asr', t('asrCalc'), [[1, t('asr1')], [2, t('asr2')]], S.asr, function (v) { S.asr = +v; changed(); });
   if (S.method === 'custom') {
     num('s-fajr', t('fajrAngle'), S.custom.fajr, function (v) { S.custom.fajr = v; changed(); });
@@ -966,7 +987,7 @@ function buildSettings(focusId, page) {
   if (P === 'display') {
   // display
   group(t('display'));
-  select('s-lang', t('lang'), [['auto', t('langAuto')], ['ar', 'العربية'], ['en', 'English']], S.lang, function (v) { S.lang = v; save(); invalidate(); renderAll(); buildSettings('s-lang'); qInit(); });
+  select('s-lang', t('lang'), [['auto', t('langAuto')], ['ar', 'العربية', 'ar'], ['en', 'English', 'en']], S.lang, function (v) { S.lang = v; save(); invalidate(); renderAll(); buildSettings('s-lang'); qInit(); });
   select('s-clock', t('clock'), [['12', t('c12')], ['24', t('c24')]], S.hour12 ? '12' : '24', function (v) { S.hour12 = v === '12'; changed(); });
   stepper('s-hadj', t('hijriAdj'), +S.hijriAdj || 0, -3, 3, 1, function (v) { return nd((v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v)); }, function (v) { S.hijriAdj = v; changed(); });
   }
@@ -980,19 +1001,37 @@ function buildSettings(focusId, page) {
   g.appendChild(el('<p><a href="https://t.me/Dr_Mohammad_Kamal" target="_blank" rel="noopener">' + esc(t('telegram')) + '</a></p>'));
   g.appendChild(el('<p><a href="https://github.com/MohammadAliKamal" target="_blank" rel="noopener">' + esc(t('github')) + '</a></p>'));
   g.appendChild(el('<p><a href="mailto:dr.mohammad.ali.kamal@gmail.com">' + esc(t('email')) + '</a></p>'));
-  g.appendChild(el('<h4>' + esc(t('verH')) + '</h4>')); g.appendChild(el('<p>' + esc(nd(VERSION)) + '</p>'));
+  g.appendChild(el('<h4>' + esc(t('verH')) + '</h4>')); g.appendChild(el('<p id="aboutVersion">' + esc(versionText()) + '</p>'));
   }
   syncTabsAccess();
   restoreFocus();
 }
-function rebuildLocStatus() { var e = $('#locStatus'); if (e) { var msg = gpsMsg || (getLoc().pending ? t('locDefault') : getLoc().name); if (e.textContent !== msg) e.textContent = msg; } }
+function enterSettingsPage(page) {
+  buildSettings(null, page);
+  $('#p-settings').scrollTop = 0;
+  var heading = $('#sub-h'); if (heading) heading.focus({ preventScroll:true });
+}
+function closeSettingsPage() {
+  var page = sPage;
+  buildSettings(null, null);
+  var f = document.getElementById('m-' + page); if (f) f.focus();
+}
+function rebuildLocStatus() {
+  var e = $('#locStatus'); if (!e) return;
+  var loc = getLoc(), msg = gpsMsg ? t(gpsMsg, loc.name) : (loc.pending ? t('locDefault') : loc.name);
+  setText(e, msg);
+}
+
 
 /* ---------- wiring ---------- */
 document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button'); if (b && !b.closest('#tabs') && !b.closest('#settingsBody') && !b.closest('.step')) { unlock(); if (b.id !== 'qStart' && b.id !== 'prevDay' && b.id !== 'nextDay') tap(); } }, true);
 document.addEventListener('touchstart', unlock, { once: true, passive: true });
 $('#alertStop').addEventListener('click', stopAudio);
 $('#todayBtn').addEventListener('click', function () { goDay(0, true); announce(t('today')); });
-$('#cityBtn').addEventListener('click', function () { showTab('settings'); if (IOS) buildSettings(null, 'loc'); setTimeout(function () { var f = $('#s-locmode'); if (f) f.focus(); }, 50); });
+$('#methodChoiceBtn').addEventListener('click', function () {
+  showTab('settings'); enterSettingsPage('calc');
+});
+$('#cityBtn').addEventListener('click', function () { showTab('settings'); enterSettingsPage('loc'); });
 $('#carousel').addEventListener('scroll', function () { clearTimeout(settleTimer); settleTimer = setTimeout(settle, 130); }, { passive: true });
 $('#carousel').addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button.pr'); if (b) openMzPage(b.dataset.k); });
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && mqBack()) e.preventDefault(); });
@@ -1005,6 +1044,7 @@ window.addEventListener('resize', function () { recenter(); });
 if (window.matchMedia) { try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {}); } catch (e) {} }
 
 renderAll();
+syncTabsAccess();
 setInterval(tick, 1000);
 if (S.locMode === 'auto') refreshGPS(false);
 if ('serviceWorker' in navigator) {
