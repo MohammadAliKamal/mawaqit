@@ -1,0 +1,56 @@
+name: Mawaqit 1.0.1 integrated unsigned iPhone check
+
+on:
+  push:
+    branches:
+      - test/mawaqit-1.0.1-native-20261217
+    paths:
+      - .github/workflows/mawaqit-one-integrated-ios-check.yml
+
+permissions:
+  contents: read
+
+jobs:
+  simulator:
+    if: github.repository == 'MohammadAliKamal/mawaqit' && github.run_attempt == '1' && github.event.before == '30a1a8819a7b33ec1fa7a38ec660299b59ed1c1a'
+    runs-on: macos-15-intel
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Verify the exact candidate and stage bundled assets
+        run: |
+          expected=38c28da3b963648ddd44caf6e91ae6d2798e48aa245960c6764c389121570a5d
+          actual=$(git ls-tree -r --full-tree HEAD | awk -F '\t' '$2 != ".github/workflows/mawaqit-one-integrated-ios-check.yml"' | shasum -a 256 | cut -d ' ' -f 1)
+          test "$actual" = "$expected" || { echo 'Candidate tree mismatch; refusing to build'; exit 1; }
+          node --check app.js
+          node scripts/check_sounds.js
+          mkdir -p ios/Web
+          cp index.html app.js app.css calc.js manifest.webmanifest ios/Web/
+          cp -r audio icons ios/Web/
+      - name: Build without signing using the verified upstream XcodeGen binary
+        run: |
+          tool="$RUNNER_TEMP/mawaqit-xcodegen"
+          mkdir -p "$tool"
+          curl --fail --silent --show-error --location \
+            https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip \
+            --output "$tool/xcodegen.zip"
+          printf '%s  %s\n' 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b "$tool/xcodegen.zip" | shasum -a 256 --check
+          unzip -q "$tool/xcodegen.zip" -d "$tool"
+          (cd ios && "$tool/xcodegen/bin/xcodegen" generate)
+          xcodebuild -project ios/Mawaqit.xcodeproj -scheme Mawaqit -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/mawaqit-xcode" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Boot an iPhone 16 on iOS 18.5 and launch the app
+        run: |
+          sim=$(xcrun simctl list devices available -j | python3 -c 'import json, sys; ds = json.load(sys.stdin)["devices"].get("com.apple.CoreSimulator.SimRuntime.iOS-18-5", []); device = next((d["udid"] for d in ds if d["isAvailable"] and d["name"] == "iPhone 16"), None); print(device) if device else sys.exit("iPhone 16 / iOS 18.5 is unavailable on this runner")')
+          xcrun simctl boot "$sim"
+          xcrun simctl bootstatus "$sim" -b
+          xcrun simctl install "$sim" "$RUNNER_TEMP/mawaqit-xcode/Build/Products/Debug-iphonesimulator/Mawaqit.app"
+          xcrun simctl launch "$sim" io.github.mohammadalikamal.mawaqit
