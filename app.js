@@ -53,6 +53,7 @@ var CITIES = [
 
 var METHOD_LIST = [
   ['kuwait', 'وزارة الأوقاف الكويتية', 'Kuwait Ministry of Awqaf'],
+  ['sayeghApprox', 'الصايغ', 'Al-Sayegh'],
   ['ummalqura', 'أم القرى (مكة المكرمة)', 'Umm al-Qura (Makkah)'],
   ['mwl', 'رابطة العالم الإسلامي', 'Muslim World League'],
   ['egypt', 'الهيئة المصرية العامة للمساحة', 'Egyptian General Authority of Survey'],
@@ -71,10 +72,10 @@ var METHOD_LIST = [
 /* ---------- strings ---------- */
 var I = {
 ar: {
- app: 'مواقيت', t_times: 'المواقيت', t_qibla: 'القبلة', t_settings: 'الإعدادات',
+ app: 'مواقيت', tabsNav: 'أقسام التطبيق', t_times: 'المواقيت', t_qibla: 'القبلة', t_settings: 'الإعدادات',
  fajr: 'الفجر', sunrise: 'الشروق', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء', jumuah: 'الجمعة',
  current: 'الحالية', next: 'القادمة', nextPrayer: 'الصلاة القادمة: {0} الساعة {1}', remain: 'باقي {0}',
- elNow: 'حان وقت الأذان الآن', elDuration: '{0} مضت على الأذان', elLbl: 'أذان {0} الساعة {1}',
+ elNow: 'حان وقت الأذان الآن ({0})', elDuration: '{0} مضت على الأذان', elLbl: 'أذان {0} الساعة {1}',
  h: 'ساعة', mnt: 'دقيقة', sec: 'ثانية', and: 'و',
  today: 'اليوم', tomorrow: 'غدا', yesterday: 'أمس', backToday: 'العودة إلى اليوم',
  prevDay: 'اليوم السابق', nextDay: 'اليوم التالي',
@@ -83,13 +84,15 @@ ar: {
  city: 'المدينة', lat: 'خط العرض', lon: 'خط الطول', placeName: 'اسم المكان (اختياري)',
  refreshLoc: 'تحديث الموقع الآن', locDefault: 'الموقع غير محدد بعد', locWait: 'جاري تحديد الموقع…', locOk: 'تم تحديد الموقع: {0}', locFail: 'تعذر تحديد الموقع. تأكد من السماح للموقع في إعدادات الجهاز. المواقيت الآن لـ {0}.',
  locUnconfirmed: 'الموقع الحالي غير مؤكد. المواقيت المعروضة لـ {0}.',
+ sayeghRule: 'للكويت: يستخدم حساب الأوقاف في التطبيق مع تأخير المغرب ١٥ دقيقة. لا يستخدم جدول الصايغ المنشور.',
+ sayeghUnavailable: 'خيار الصايغ يحتاج إلى موقع مؤكد في الكويت. المواقيت والأذان متوقفان لهذا الخيار. اختر مدينة كويتية أو طريقة حساب أخرى.',
  chooseCity: 'تغيير الموقع: {0}',
  calc: 'طريقة الحساب', method: 'طريقة الحساب', asrCalc: 'حساب العصر', asr1: 'الجمهور (شافعي ومالكي وحنبلي)', asr2: 'الحنفي',
  customHelp: 'الإعدادات اليدوية: ابدأت بقيم الطريقة التي اخترتها سابقا، عدّلها كما تريد.',
  fajrAngle: 'زاوية الفجر (درجات تحت الأفق)', shurooqAngle: 'زاوية الشروق والغروب (الافتراضي ٠٫٨٣٣)',
  maghribMode: 'المغرب', mmMin: 'دقائق بعد الغروب', mmAngle: 'زاوية تحت الأفق', maghribVal: 'قيمة المغرب',
  ishaMode: 'العشاء', imMin: 'دقائق بعد المغرب', imAngle: 'زاوية تحت الأفق', ishaVal: 'قيمة العشاء',
- offsets: 'تعديل الدقائق لكل صلاة', offsetsHelp: 'زيادة أو نقصان بالدقائق حسب المذهب أو الاحتياط.', resetOffsets: 'إعادة كل التعديلات إلى صفر', resetDone: 'تمت إعادة كل التعديلات إلى صفر',
+ offsets: 'تعديل الدقائق لكل صلاة', offsetsHelp: 'تُضاف هذه الدقائق إلى أوقات طريقة الحساب المختارة أو تُطرح منها. تبقى محفوظة عند تغيير الطريقة، وتُطبّق على المواقيت والأذان.', resetOffsets: 'إعادة كل التعديلات إلى صفر', resetDone: 'تمت إعادة كل التعديلات إلى صفر',
  plus: 'زيادة دقيقة', minus: 'نقصان دقيقة', minShort: 'د',
  display: 'العرض واللغة', lang: 'اللغة', langAuto: 'حسب الجهاز', langAr: 'العربية', langEn: 'English',
  clock: 'نظام الساعة', c12: '١٢ ساعة', c24: '٢٤ ساعة', hijriAdj: 'تعديل التاريخ الهجري (أيام)',
@@ -119,10 +122,10 @@ ar: {
  refMethod: 'مرجع الحساب: الزوايا القياسية للطريقة المختارة. تحقق من تقويم بلدك.', dayLabel: '{0}'
 },
 en: {
- app: 'Mawaqit', t_times: 'Prayer times', t_qibla: 'Qibla', t_settings: 'Settings',
+ app: 'Mawaqit', tabsNav: 'App sections', t_times: 'Prayer times', t_qibla: 'Qibla', t_settings: 'Settings',
  fajr: 'Fajr', sunrise: 'Shurooq (sunrise)', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha', jumuah: 'Jumu\u02bfah',
  current: 'Current', next: 'Next', nextPrayer: 'Next: {0} at {1}', remain: '{0} remaining',
- elNow: 'Adhan time now', elDuration: 'Adhan was {0} ago', elLbl: '{0} adhan at {1}',
+ elNow: 'Adhan time now ({0})', elDuration: 'Adhan was {0} ago', elLbl: '{0} adhan at {1}',
  h: 'hours', mnt: 'minutes', sec: 'seconds', and: 'and',
  today: 'Today', tomorrow: 'Tomorrow', yesterday: 'Yesterday', backToday: 'Back to today',
  prevDay: 'Previous day', nextDay: 'Next day',
@@ -131,13 +134,15 @@ en: {
  city: 'City', lat: 'Latitude', lon: 'Longitude', placeName: 'Place name (optional)',
  refreshLoc: 'Update location now', locDefault: 'Location not set yet', locWait: 'Finding your location…', locOk: 'Location set: {0}', locFail: 'Could not get your location. Allow location in device settings. Times are for {0} for now.',
  locUnconfirmed: 'Current location not confirmed. Times shown are for {0}.',
+ sayeghRule: 'For Kuwait: uses the app’s Kuwait Awqaf calculation, with Maghrib 15 minutes later. It does not use the published Al-Sayegh timetable.',
+ sayeghUnavailable: 'The Al-Sayegh option needs a confirmed Kuwait location. Prayer times and adhan are paused for this option. Choose a Kuwaiti city or another calculation method.',
  chooseCity: 'Change location: {0}',
  calc: 'Calculation method', method: 'Calculation method', asrCalc: 'Asr calculation', asr1: 'Standard (Shafi, Maliki, Hanbali)', asr2: 'Hanafi',
  customHelp: 'Manual settings start from the method you chose before. Change them as you like.',
  fajrAngle: 'Fajr angle (degrees below horizon)', shurooqAngle: 'Sunrise and sunset angle (default 0.833)',
  maghribMode: 'Maghrib', mmMin: 'Minutes after sunset', mmAngle: 'Angle below horizon', maghribVal: 'Maghrib value',
  ishaMode: 'Isha', imMin: 'Minutes after Maghrib', imAngle: 'Angle below horizon', ishaVal: 'Isha value',
- offsets: 'Minute adjustment per prayer', offsetsHelp: 'Add or subtract minutes, for your school or for caution.', resetOffsets: 'Reset all adjustments to zero', resetDone: 'All adjustments reset to zero',
+ offsets: 'Minute adjustment per prayer', offsetsHelp: 'Add or subtract minutes after the selected method is calculated. Adjustments carry over when you switch methods and apply to the displayed times and adhan.', resetOffsets: 'Reset all adjustments to zero', resetDone: 'All adjustments reset to zero',
  plus: 'Add one minute', minus: 'Subtract one minute', minShort: 'min',
  display: 'Display and language', lang: 'Language', langAuto: 'Follow device', langAr: 'العربية', langEn: 'English',
  clock: 'Clock', c12: '12 hour', c24: '24 hour', hijriAdj: 'Hijri date adjustment (days)',
@@ -216,7 +221,7 @@ function doSync() {
     var list = [], loc = getLoc(), now = Date.now();
     // While waiting for the current location, leave previously scheduled alerts alone.
     // Never install a fallback city's schedule; opting out of alerts can still clear it.
-    if (IOS && S.alertsOn && S.locMode === 'auto' && iosGPSState !== 'ready') return;
+    if (IOS && S.alertsOn && S.locMode === 'auto' && iosGPSState !== 'ready' && S.method !== 'sayeghApprox') return;
     if (S.alertsOn) for (var o = 0; o < 30; o++) {
       var r = dayTimes(o, loc);
       PN.forEach(function (k) {
@@ -279,13 +284,15 @@ function refreshGPS(manual) {
 }
 window.__mqGPSAwait = function (id) {
   if (id !== iosGPS || S.locMode !== 'auto') return;
-  iosGPSState = 'pending'; gpsMsg = t('locWait'); rebuildLocStatus(); renderLocationWarning();
+  iosGPSState = 'pending'; gpsMsg = t('locWait'); rebuildLocStatus();
+  if (S.method === 'sayeghApprox') { invalidate(); renderAll(); } else renderLocationWarning();
 };
 window.__mqGPS = function (id, lat, lon, ts, err) {
   if (id !== iosGPS || S.locMode !== 'auto') return;
   if (err) {
     iosGPSState = 'failed'; gpsMsg = t('locFail', getLoc().name);
-    rebuildLocStatus(); renderLocationWarning();
+    rebuildLocStatus();
+    if (S.method === 'sayeghApprox') { invalidate(); renderAll(); } else renderLocationWarning();
     // Both visible status fields are already live regions.
     iosGPSManual = false;
     return;
@@ -305,7 +312,7 @@ function gotPos(lat, lon, ts, manual, recheck) {
   if (IOS) iosGPSZone = deviceTz();
   if (IOS && old && !moved && !manual) {
     old.ts = Date.now(); old.fixTs = ts; persist();
-    if (zoneChanged) { invalidate(); renderAll(); }
+    if (zoneChanged || (recheck && S.method === 'sayeghApprox')) { invalidate(); renderAll(); }
     else if (recheck) nativeSync();
     gpsMsg = t('locOk', getLoc().name); rebuildLocStatus(); renderLocationWarning();
     return;
@@ -346,7 +353,7 @@ function params(y, m, d) {
     var c = S.custom;
     p = { fajr: +c.fajr, shurooq: +c.shurooq, maghrib: c.maghribMode === 'min' ? { min: +c.maghribVal } : { angle: +c.maghribVal }, isha: c.ishaMode === 'min' ? { min: +c.ishaVal } : { angle: +c.ishaVal } };
   } else {
-    var mm = PT.METHODS[S.method] || PT.METHODS.kuwait;
+    var mm = S.method === 'sayeghApprox' ? PT.METHODS.kuwait : (PT.METHODS[S.method] || PT.METHODS.kuwait);
     p = { fajr: mm.fajr, shurooq: 0.833, maghrib: mm.maghrib || null, isha: mm.isha };
     if (mm.ramadanIsha && hijriMonth(y, m, d) === 9) p.isha = { min: mm.ramadanIsha };
   }
@@ -356,20 +363,31 @@ function tzParts(ms, tz) {
   var p = new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(ms), o = {};
   p.forEach(function (x) { o[x.type] = +x.value; }); return { y: o.year, m: o.month, d: o.day };
 }
+function inKuwaitBounds(loc) { return loc.lat > 28.5 && loc.lat < 30.2 && loc.lon > 46.4 && loc.lon < 48.6; }
+function canUseApprox(loc) {
+  // Same local coverage as the existing Awqaf calculation, plus a Kuwait timezone check.
+  // Do not install Kuwait schedules while automatic location is unconfirmed.
+  return !loc.pending && loc.tz === 'Asia/Kuwait' && inKuwaitBounds(loc) && (!IOS || S.locMode !== 'auto' || iosGPSState === 'ready');
+}
 var cache = {};
 function invalidate() { cache = {}; }
 function dayTimes(off, loc) {
   loc = loc || getLoc();
   var tp = tzParts(Date.now(), loc.tz);
-  var key = [off, loc.lat, loc.lon, loc.tz, S.method, S.asr, JSON.stringify(S.custom), JSON.stringify(S.offsets), tp.y, tp.m, tp.d].join('|');
+  var approximate = S.method === 'sayeghApprox', unavailable = approximate && !canUseApprox(loc);
+  var key = [off, loc.lat, loc.lon, loc.tz, S.method, unavailable, S.asr, JSON.stringify(S.custom), JSON.stringify(S.offsets), tp.y, tp.m, tp.d].join('|');
   if (cache[key]) return cache[key];
   var u = new Date(Date.UTC(tp.y, tp.m - 1, tp.d + off));
   var y = u.getUTCFullYear(), m = u.getUTCMonth() + 1, d = u.getUTCDate();
   var clat = loc.lat, clon = loc.lon;
   // Kuwait's official (Awqaf) timetable is one table for the whole country, computed for Kuwait City
-  if (S.method === 'kuwait' && clat > 28.5 && clat < 30.2 && clon > 46.4 && clon < 48.6) { clat = 29.3759; clon = 47.9774; }
-  var raw = PT.compute(y, m, d, clat, clon, params(y, m, d)), out = {};
-  PN.forEach(function (k) { out[k] = isNaN(raw[k]) ? NaN : raw[k] + (+S.offsets[k] || 0) * 60000; });
+  if ((S.method === 'kuwait' || approximate) && inKuwaitBounds(loc)) { clat = 29.3759; clon = 47.9774; }
+  var raw = unavailable ? {} : PT.compute(y, m, d, clat, clon, params(y, m, d)), out = {};
+  PN.forEach(function (k) {
+    if (!Number.isFinite(raw[k])) { out[k] = NaN; return; }
+    var methodOffset = approximate && k === 'maghrib' ? 15 : 0;
+    out[k] = raw[k] + (methodOffset + (+S.offsets[k] || 0)) * 60000;
+  });
   var r = { y: y, m: m, d: d, t: out, tz: loc.tz }; cache[key] = r; return r;
 }
 function fmtTime(ms, tz) {
@@ -471,36 +489,57 @@ function renderStatic() {
   document.documentElement.classList.toggle('ios-ar-device', IOS && window.__mqArabicDevice === true && lg === 'ar');
   if (IOS && nativeLanguage !== lg) { NA.language(lg); nativeLanguage = lg; }
   document.title = t('app'); $('#appTitle').textContent = t('app');
-  $('#lb-times').textContent = t('t_times'); $('#lb-qibla').textContent = t('t_qibla'); $('#lb-settings').textContent = t('t_settings');
+  setAttr($('#tabs'), 'aria-label', t('tabsNav'));
+  setText($('#lb-times'), t('t_times')); setText($('#lb-qibla'), t('t_qibla')); setText($('#lb-settings'), t('t_settings'));
   $('#todayBtn').textContent = t('backToday');
   $('#carousel').setAttribute('dir', lg === 'ar' ? 'rtl' : 'ltr');
   $('#alertStop').textContent = t('stopAdhan');
   $('#qTitle').textContent = t('qibla'); $('#sTitle').textContent = t('t_settings');
   $('#apple-title') && 0;
 }
+function setText(node, value) {
+  // Change the existing text node when possible, so passive ticks do not replace focus targets.
+  if (node.textContent === value) return;
+  if (node.firstChild && node.firstChild === node.lastChild && node.firstChild.nodeType === 3) node.firstChild.data = value;
+  else node.textContent = value;
+}
+function setAttr(node, attr, value) { if (node.getAttribute(attr) !== value) node.setAttribute(attr, value); }
+var slideView;
 function renderSlides(focusHead) {
-  var car = $('#carousel'), loc = getLoc(), html = '';
-  var st = state(Date.now());
-  [0].forEach(function (rel) {
-    var off = dayOffset + rel, r = dayTimes(off, loc), dt = fmtDates(r);
-    var label = off === 0 ? t('today') : off === 1 ? t('tomorrow') : off === -1 ? t('yesterday') : '';
-    html += '<section class="slide" dir="' + (L() === 'ar' ? 'rtl' : 'ltr') + '" data-off="' + off + '" data-rel="' + rel + '"' + (rel !== 0 ? ' aria-hidden="true"' : '') + ' aria-label="' + esc(dt.g) + '">';
-    html += '<div class="dayhead"><h2 tabindex="-1">' + (label ? esc(label) + (L() === 'ar' ? '، ' : ', ') : '') + esc(dt.g) + '</h2><div class="h">' + esc(dt.h) + '</div></div><ul class="plist">';
+  var car = $('#carousel'), off = dayOffset, loc = getLoc(), st = state(Date.now()), r = dayTimes(off, loc), dt = fmtDates(r);
+  if (!slideView) {
+    var root = el('<section class="slide" data-rel="0"><div class="dayhead"><h2 tabindex="-1"></h2><div class="h"></div></div><ul class="plist"></ul></section>');
+    car.appendChild(root);
+    var rows = {}, list = root.querySelector('ul');
     PN.forEach(function (k) {
-      var isCur = off === 0 && st.cur && st.cur.k === k && st.cur.r.y === r.y && st.cur.r.d === r.d;
-      var isNext = st.next && st.next.k === k && st.next.r.y === r.y && st.next.r.m === r.m && st.next.r.d === r.d;
-      var cls = (isCur ? 'cur ' : '') + (isNext ? 'nx' : '');
-      var sep = L() === 'ar' ? '، ' : ', ';
-      var inner = '<span class="nm" aria-hidden="true">' + esc(pName(k, r.y, r.m, r.d)) + (isCur ? '<span class="tag">' + esc(t('current')) + '</span>' : isNext ? '<span class="tag2">' + esc(t('next')) + '</span>' : '') + '</span><span class="tm" aria-hidden="true">' + esc(fmtTime(r.t[k], r.tz)) + '</span>';
-      var lbl = pName(k, r.y, r.m, r.d) + (isCur ? sep + t('current') : isNext ? sep + t('next') : '') + sep + fmtTime(r.t[k], r.tz);
-      if (k === 'sunrise') { html += '<li class="' + cls + '"' + (isCur ? ' aria-current="true"' : '') + '><div class="srow" role="img" aria-label="' + esc(lbl) + '">' + inner + '</div></li>'; return; }
-      html += '<li class="tap ' + cls + '"' + (isCur ? ' aria-current="true"' : '') + '><button type="button" class="pr" data-k="' + k + '" aria-label="' + esc(lbl) + '"' + (rel !== 0 ? ' tabindex="-1"' : '') + '>' + inner + '</button></li>';
+      var li = document.createElement('li'), isButton = k !== 'sunrise';
+      var item = document.createElement(isButton ? 'button' : 'div');
+      item.className = isButton ? 'pr' : 'srow';
+      if (isButton) { li.classList.add('tap'); item.type = 'button'; item.dataset.k = k; }
+      item.innerHTML = '<span class="nm" aria-hidden="true"><span class="pr-name"></span><span class="tag" hidden></span><span class="tag2" hidden></span></span><span class="tm" aria-hidden="true"></span>' + (isButton ? '' : '<span class="sr pr-speech"></span>');
+      li.appendChild(item); list.appendChild(li);
+      rows[k] = { li: li, item: item, name: item.querySelector('.pr-name'), current: item.querySelector('.tag'), next: item.querySelector('.tag2'), time: item.querySelector('.tm'), speech: item.querySelector('.pr-speech') };
     });
-    html += '</ul></section>';
+    slideView = { root: root, head: root.querySelector('h2'), hijri: root.querySelector('.h'), rows: rows };
+    recenter();
+  }
+  var sep = L() === 'ar' ? '، ' : ', ', dir = L() === 'ar' ? 'rtl' : 'ltr';
+  var label = off === 0 ? t('today') : off === 1 ? t('tomorrow') : off === -1 ? t('yesterday') : '';
+  setAttr(slideView.root, 'dir', dir); setAttr(slideView.root, 'data-off', String(off)); setAttr(slideView.root, 'aria-label', dt.g);
+  setText(slideView.head, (label ? label + sep : '') + dt.g); setText(slideView.hijri, dt.h);
+  PN.forEach(function (k) {
+    var row = slideView.rows[k], isCur = !!(off === 0 && st.cur && st.cur.k === k && st.cur.r.y === r.y && st.cur.r.m === r.m && st.cur.r.d === r.d);
+    var isNext = !!(st.next && st.next.k === k && st.next.r.y === r.y && st.next.r.m === r.m && st.next.r.d === r.d);
+    row.li.classList.toggle('cur', isCur); row.li.classList.toggle('nx', isNext);
+    if (isCur) setAttr(row.li, 'aria-current', 'true'); else if (row.li.hasAttribute('aria-current')) row.li.removeAttribute('aria-current');
+    row.current.hidden = !isCur; row.next.hidden = !isNext || isCur;
+    var name = pName(k, r.y, r.m, r.d), time = fmtTime(r.t[k], r.tz);
+    setText(row.name, name); setText(row.current, t('current')); setText(row.next, t('next')); setText(row.time, time);
+    var spoken = name + (isCur ? sep + t('current') : isNext ? sep + t('next') : '') + sep + time;
+    if (row.speech) setText(row.speech, spoken); else setAttr(row.item, 'aria-label', spoken);
   });
-  car.innerHTML = html; recenter();
   $('#todayBtn').hidden = dayOffset === 0;
-  if (focusHead) { var h = car.querySelector('.slide[data-rel="0"] h2'); if (h) h.focus({ preventScroll: true }); }
+  if (focusHead) { slideView.root.scrollTop = 0; slideView.head.focus({ preventScroll: true }); }
 }
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function recenter() {
@@ -517,7 +556,9 @@ function goDay(o, focus) {
 }
 function renderLocationWarning() {
   var el = $('#locWarning');
-  var msg = IOS && S.locMode === 'auto' && iosGPSState !== 'ready' ? t('locUnconfirmed', getLoc().name) : '';
+  var loc = getLoc();
+  var msg = S.method === 'sayeghApprox' && !canUseApprox(loc) ? t('sayeghUnavailable') :
+    IOS && S.locMode === 'auto' && iosGPSState !== 'ready' ? t('locUnconfirmed', loc.name) : '';
   el.hidden = !msg;
   if (el.textContent !== msg) el.textContent = msg;
 }
@@ -535,50 +576,46 @@ function renderHero() {
 }
 function renderAll() { renderStatic(); renderSlides(false); renderHero(); nativeSync(); }
 
-function elapsedAdhanText(ms) {
-  var total = Math.floor(ms / 1000), mins = Math.floor(total / 60), secs = total % 60;
-  if (!total) return t('elNow');
+function durationText(total) {
+  var h = Math.floor(total / 3600), m = Math.floor(total % 3600 / 60), s = total % 60;
   if (L() !== 'ar') {
     var units = [];
-    if (mins) units.push(mins + (mins === 1 ? ' minute' : ' minutes'));
-    units.push(secs + (secs === 1 ? ' second' : ' seconds'));
-    return t('elDuration', units.join(' and '));
+    if (h) units.push(h + (h === 1 ? ' hour' : ' hours'));
+    if (m) units.push(m + (m === 1 ? ' minute' : ' minutes'));
+    units.push(s + (s === 1 ? ' second' : ' seconds'));
+    return units.join(' and ');
+  }
+  function unit(n, singular, dual, few, many) {
+    return n === 1 ? singular : n === 2 ? dual : nd(n) + ' ' + (n >= 3 && n <= 10 ? few : many);
   }
   var parts = [];
-  if (mins) parts.push(mins === 1 ? 'دقيقة' : mins === 2 ? 'دقيقتان' : nd(mins) + (mins <= 10 ? ' دقائق' : ' دقيقة'));
-  parts.push(secs === 1 ? 'ثانية' : secs === 2 ? 'ثانيتان' : nd(secs) + (secs >= 3 && secs <= 10 ? ' ثوانٍ' : ' ثانية'));
-  return t('elDuration', parts.join(' و'));
+  if (h) parts.push(unit(h, 'ساعة', 'ساعتان', 'ساعات', 'ساعة'));
+  if (m) parts.push(unit(m, 'دقيقة', 'دقيقتان', 'دقائق', 'دقيقة'));
+  parts.push(unit(s, 'ثانية', 'ثانيتان', 'ثوانٍ', 'ثانية'));
+  return parts.join(' و');
 }
 var lastSrMin = -1;
 function tick() {
   if (document.hidden) return;
   var now = Date.now(), st = state(now);
   var el = st.cur && st.cur.k !== 'sunrise' ? now - st.cur.ms : -1;
-  if (el >= 0 && el < 30 * 60000) {
-    var counter = $('#countVis'), txt = elapsedAdhanText(el), ekey = 'e' + st.cur.k + st.cur.ms;
-    counter.classList.add('elapsed');
-    if (counter.textContent !== txt) counter.textContent = txt;
-    if (counter.getAttribute('aria-label') !== txt) counter.setAttribute('aria-label', txt);
-    if (ekey !== lastSrMin) {
-      lastSrMin = ekey;
-      var cn = pName(st.cur.k, st.cur.r.y, st.cur.r.m, st.cur.r.d);
-      $('#nextLabel').textContent = t('elLbl', cn, fmtTime(st.cur.ms, st.cur.r.tz));
-      var ck = st.cur.k + st.cur.ms; if (ck !== lastCur) { lastCur = ck; renderSlides(false); }
-    }
-  } else if (st.next) {
-    $('#countVis').classList.remove('elapsed');
-    var s = Math.max(0, Math.floor((st.next.ms - now) / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sc = s % 60;
-    $('#countVis').textContent = nd(h + ':' + (m < 10 ? '0' : '') + m + ':' + (sc < 10 ? '0' : '') + sc);
-    var key = Math.floor(s / 60);
+  var elapsed = el >= 0 && el < 30 * 60000;
+  $('#countVis').classList.toggle('elapsed', elapsed);
+  var counter = $('#countText'), selected = elapsed ? st.cur : st.next;
+  if (selected) {
+    var total = elapsed ? Math.floor(el / 1000) : Math.max(0, Math.ceil((selected.ms - now) / 1000));
+    setText(counter, t(elapsed ? (total ? 'elDuration' : 'elNow') : 'remain', durationText(total)));
+    $('#countVis').hidden = false;
+    var key = (elapsed ? 'e' : 'n') + selected.k + selected.ms;
     if (key !== lastSrMin) {
-      lastSrMin = key; var parts = []; if (h) parts.push(nd(h) + ' ' + t('h')); if (m || !h) parts.push(nd(m) + ' ' + t('mnt'));
-      var nm = pName(st.next.k, st.next.r.y, st.next.r.m, st.next.r.d);
-      var lbl2 = t('nextPrayer', nm, fmtTime(st.next.ms, st.next.r.tz));
-      $('#nextLabel').textContent = lbl2; $('#countVis').setAttribute('aria-label', t('remain', parts.join(' ' + t('and') + ' ')));
-      // refresh highlight when the current prayer changed
-      var curKey = st.cur ? st.cur.k + st.cur.ms : ''; if (curKey !== lastCur) { lastCur = curKey; renderSlides(false); }
+      lastSrMin = key;
+      setText($('#nextLabel'), t(elapsed ? 'elLbl' : 'nextPrayer', pName(selected.k, selected.r.y, selected.r.m, selected.r.d), fmtTime(selected.ms, selected.r.tz)));
     }
+  } else {
+    setText(counter, ''); $('#countVis').hidden = true; lastSrMin = -1;
   }
+  var curKey = st.cur ? st.cur.k + st.cur.ms : '';
+  if (curKey !== lastCur) { lastCur = curKey; renderSlides(false); }
   checkAlert(now, st);
 }
 var lastCur = '';
@@ -600,37 +637,16 @@ function fireAlert(k, r) {
 }
 
 /* ---------- tabs ---------- */
-/* On an inner page the tab bar is hidden from screen readers, so swiping past the last item stops there.
-   Go back (top of the page) to reach the tab bar again. Sighted users can still tap the tabs. */
-var tabsWasInner = null, tabsFix = 0;
-function setTabsAccess() {
-  var inner = !$('#p-prayer').hidden || (!$('#p-settings').hidden && !!sPage);
-  var nav = $('#tabs');
-  if (inner) nav.setAttribute('aria-hidden', 'true'); else nav.removeAttribute('aria-hidden');
-  [].forEach.call(nav.querySelectorAll('button'), function (b) {
-    if (inner) b.setAttribute('tabindex', '-1'); else b.tabIndex = b.getAttribute('aria-selected') === 'true' ? 0 : -1;
-  });
-  return inner;
-}
-// VoiceOver on iOS keeps a stale accessibility tree after aria-hidden is removed, so the tab bar stayed unreachable.
-// On restore, detach and re-insert the nav (forces a fresh tree) now and again shortly after.
-function refreshTabsTree() {
-  var nav = $('#tabs'); if (!nav || !nav.parentNode) return;
-  if (!setTabsAccess()) {
-    var par = nav.parentNode, nx = nav.nextSibling;
-    par.removeChild(nav); par.insertBefore(nav, nx);
-    setTabsAccess();
-  }
-}
+// Keep the same tab nodes: removing and reinserting a focused accessibility subtree
+// on a timer can discard the cursor on iOS. `hidden` removes the tab bar from both
+// layout and the accessibility tree while an inner page is open.
 function syncTabsAccess() {
-  var inner = setTabsAccess();
-  if (tabsWasInner === true && !inner) {
-    refreshTabsTree();
-    var my = ++tabsFix;
-    setTimeout(function () { if (my === tabsFix) refreshTabsTree(); }, 150);
-    setTimeout(function () { if (my === tabsFix) refreshTabsTree(); }, 600);
-  }
-  tabsWasInner = inner;
+  var nav = $('#tabs'), inner = !$('#p-prayer').hidden || (!$('#p-settings').hidden && !!sPage);
+  if (nav.hidden !== inner) nav.hidden = inner;
+  nav.querySelectorAll('button').forEach(function (b) {
+    var idx = !inner && b.getAttribute('aria-selected') === 'true' ? 0 : -1;
+    if (b.tabIndex !== idx) b.tabIndex = idx;
+  });
 }
 var TABS = ['times', 'qibla', 'settings'];
 function showTab(id, focusTab) {
@@ -645,7 +661,8 @@ TABS.forEach(function (n, i) {
   $('#t-' + n).addEventListener('click', function () { unlock(); showTab(n); });
   $('#t-' + n).addEventListener('keydown', function (e) {
     var d = e.key === 'ArrowLeft' ? (document.dir === 'rtl' ? 1 : -1) : e.key === 'ArrowRight' ? (document.dir === 'rtl' ? -1 : 1) : 0; if (!d) return;
-    var j = (i + d + 3) % 3; showTab(TABS[j], true);
+    e.preventDefault(); e.stopPropagation();
+    var j = (i + d + TABS.length) % TABS.length; showTab(TABS[j], true);
   });
 });
 
@@ -659,7 +676,6 @@ function mzPickerRows(g, list, cur, onPick) {
       tap(); onPick(id);
       [].forEach.call(g.querySelectorAll('.mzs'), function (x) { x.setAttribute('aria-checked', 'false'); });
       sb.setAttribute('aria-checked', 'true');
-      announce(t('selected') + (L() === 'ar' ? '، ' : ', ') + nm);
     });
     var pb = r.querySelector('.mzp');
     if (pb) pb.addEventListener('click', function () {
@@ -823,18 +839,25 @@ var sid = 0;
 var sPage = null;
 function buildSettings(focusId, page) {
   if (page !== undefined) sPage = page; var P = sPage;
-  var B = $('#settingsBody'), lg = L(); B.innerHTML = ''; sid = 0; var g;
+  var B = $('#settingsBody'), scroll = $('#p-settings').scrollTop, lg = L(); B.innerHTML = ''; sid = 0; var g;
+  function restoreFocus() {
+    if (!focusId) return;
+    var f = document.getElementById(focusId);
+    if (f) (f.querySelector('[role=radio][aria-checked=true]') || f).focus({ preventScroll: true });
+    $('#p-settings').scrollTop = scroll;
+  }
   function group(title) { g = el('<section class="group" aria-labelledby="g' + (++sid) + '"><h3 id="g' + sid + '">' + esc(title) + '</h3></section>'); B.appendChild(g); return g; }
   function select(id, label, list, val, fn, note) {
-    var r = el('<div class="row optrow" id="' + id + '" tabindex="-1"><span class="lab" id="' + id + 'l">' + esc(label) + '</span><div class="olist" role="radiogroup" aria-labelledby="' + id + 'l"></div>' + (note ? '<small>' + esc(note) + '</small>' : '') + '</div>'); g.appendChild(r);
+    var r = el('<div class="row optrow" id="' + id + '" tabindex="-1"><span class="lab" id="' + id + 'l">' + esc(label) + '</span>' + (note ? '<small id="' + id + '-detail">' + esc(note) + '</small>' : '') + '<div class="olist" role="radiogroup" aria-labelledby="' + id + 'l"></div></div>'); g.appendChild(r);
     var box = r.querySelector('.olist');
     list.forEach(function (o) {
       var b = el('<button type="button" class="btn opt" role="radio" aria-checked="' + (String(o[0]) === String(val)) + '">' + esc(o[1]) + '</button>'); box.appendChild(b);
+      b.setAttribute('aria-label', o[1]);
+      if (note && o[0] === 'sayeghApprox') b.setAttribute('aria-describedby', id + '-detail');
       b.addEventListener('click', function () {
         tap();
         [].forEach.call(box.querySelectorAll('.opt'), function (x) { x.setAttribute('aria-checked', 'false'); });
         b.setAttribute('aria-checked', 'true');
-        announce(t('selected') + (L() === 'ar' ? '، ' : ', ') + o[1]);
         fn(o[0]);
       });
     });
@@ -847,10 +870,9 @@ function buildSettings(focusId, page) {
     var r = el('<div class="row"><label for="' + id + '">' + esc(label) + '</label><input type="number" inputmode="decimal" step="' + (step || 'any') + '" id="' + id + '" value="' + val + '"></div>'); g.appendChild(r);
     r.querySelector('input').addEventListener('change', function (e) { var v = parseFloat(e.target.value); if (!isNaN(v)) fn(v); });
   }
-  var muteSteps = false;
   function stepper(id, label, val, min, max, stp, fmt, fn) {
-    var r = el('<div class="row"><span class="lab" id="' + id + 'l">' + esc(label) + '</span><div class="step" role="group" aria-labelledby="' + id + 'l"><button type="button" id="' + id + 'm" aria-label="' + esc(t('minus') + ': ' + label) + '">−</button><output id="' + id + 'o" aria-live="' + (muteSteps ? 'off' : 'polite') + '">' + esc(fmt(val)) + '</output><button type="button" id="' + id + 'p" aria-label="' + esc(t('plus') + ': ' + label) + '">+</button></div></div>'); g.appendChild(r);
-    var cur = val; function set(v) { v = Math.max(min, Math.min(max, Math.round(v * 100) / 100)); cur = v; r.querySelector('output').textContent = fmt(v); fn(v); }
+    var r = el('<div class="row"><span class="lab" id="' + id + 'l">' + esc(label) + '</span><div class="step" role="group" aria-labelledby="' + id + 'l"><button type="button" id="' + id + 'm" aria-label="' + esc(t('minus') + ': ' + label) + '" aria-describedby="' + id + 'o">−</button><span class="step-value" id="' + id + 'o">' + esc(fmt(val)) + '</span><button type="button" id="' + id + 'p" aria-label="' + esc(t('plus') + ': ' + label) + '" aria-describedby="' + id + 'o">+</button></div></div>'); g.appendChild(r);
+    var cur = val; function set(v) { v = Math.max(min, Math.min(max, Math.round(v * 100) / 100)); cur = v; setText(r.querySelector('.step-value'), fmt(v)); fn(v); }
     r.querySelector('#' + id + 'm').addEventListener('click', function () { tap(); set(cur - stp); });
     r.querySelector('#' + id + 'p').addEventListener('click', function () { tap(); set(cur + stp); });
   }
@@ -863,7 +885,7 @@ function buildSettings(focusId, page) {
     [['loc', t('loc')], ['calc', t('calc')], ['offsets', t('offsets')], ['alerts', t('alerts')], ['muezzin', t('muezzinT')], ['qibla', t('qs')], ['sounds', t('sounds')], ['display', t('display')], ['about', t('about')]].forEach(function (p) { var b = el('<button type="button" class="btn menu" id="m-' + p[0] + '"><span>' + esc(p[1]) + '</span><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'); ml.appendChild(b); b.addEventListener('click', function () { tap(); buildSettings(null, p[0]); var hh = $('#sub-h'); if (hh) hh.focus(); window.scrollTo(0, 0); }); });
     B.appendChild(el('<p class="hint" id="verLine">' + esc(t('verH') + ': ' + nd(VERSION)) + '</p>'));
     syncTabsAccess();
-    if (focusId) { var f0 = document.getElementById(focusId); if (f0) f0.focus(); }
+    restoreFocus();
     return;
   }
   var pt = { loc: 'loc', calc: 'calc', offsets: 'offsets', alerts: 'alerts', muezzin: 'muezzinT', qibla: 'qs', sounds: 'sounds', display: 'display', about: 'about' };
@@ -884,7 +906,7 @@ function buildSettings(focusId, page) {
   select('s-method', t('method'), METHOD_LIST.map(function (m) { return [m[0], L() === 'ar' ? m[1] : m[2]]; }), S.method, function (v) {
     if (v === 'custom' && S.method !== 'custom') { var pp = params(1, 1, 1); S.custom.fajr = pp.fajr; S.custom.shurooq = 0.833; S.custom.maghribMode = pp.maghrib && pp.maghrib.angle != null ? 'angle' : 'min'; S.custom.maghribVal = pp.maghrib ? (pp.maghrib.angle != null ? pp.maghrib.angle : pp.maghrib.min) : 0; S.custom.ishaMode = pp.isha.min != null ? 'min' : 'angle'; S.custom.ishaVal = pp.isha.min != null ? pp.isha.min : pp.isha.angle; }
     S.method = v; changed('s-method', true);
-  });
+  }, t('sayeghRule'));
   select('s-asr', t('asrCalc'), [[1, t('asr1')], [2, t('asr2')]], S.asr, function (v) { S.asr = +v; changed(); });
   if (S.method === 'custom') {
     num('s-fajr', t('fajrAngle'), S.custom.fajr, function (v) { S.custom.fajr = v; changed(); });
@@ -898,8 +920,9 @@ function buildSettings(focusId, page) {
   if (P === 'offsets') {
   // offsets
   group(t('offsets'));
+  g.appendChild(el('<p class="hint">' + esc(t('offsetsHelp')) + '</p>'));
   PN.forEach(function (k) { stepper('s-off-' + k, t(k), +S.offsets[k] || 0, -60, 60, 1, function (v) { return nd((v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v)) + ' ' + t('minShort'); }, function (v) { S.offsets[k] = v; changed(); }); });
-  button('s-offreset', t('resetOffsets'), function () { PN.forEach(function (k) { S.offsets[k] = 0; }); muteSteps = true; changed('s-offreset', true); announce(t('resetDone')); setTimeout(function () { muteSteps = false; var os = document.querySelectorAll('.step output'); for (var i = 0; i < os.length; i++) os[i].setAttribute('aria-live', 'polite'); }, 1500); });
+  button('s-offreset', t('resetOffsets'), function () { PN.forEach(function (k) { S.offsets[k] = 0; }); changed('s-offreset', true); });
   }
   if (P === 'alerts') {
   // alerts
@@ -960,7 +983,7 @@ function buildSettings(focusId, page) {
   g.appendChild(el('<h4>' + esc(t('verH')) + '</h4>')); g.appendChild(el('<p>' + esc(nd(VERSION)) + '</p>'));
   }
   syncTabsAccess();
-  if (focusId) { var f = document.getElementById(focusId); if (f) f.focus(); }
+  restoreFocus();
 }
 function rebuildLocStatus() { var e = $('#locStatus'); if (e) { var msg = gpsMsg || (getLoc().pending ? t('locDefault') : getLoc().name); if (e.textContent !== msg) e.textContent = msg; } }
 
