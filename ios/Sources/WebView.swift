@@ -3,8 +3,10 @@ import UIKit
 import WebKit
 
 struct ContentView: View {
+    let webView: MqWebView
+
     var body: some View {
-        WebView()
+        WebView(webView: webView)
             .ignoresSafeArea(edges: .bottom)
     }
 }
@@ -38,21 +40,44 @@ final class MqWebView: WKWebView {
     }
 }
 
-struct WebView: UIViewRepresentable {
-    func makeCoordinator() -> Coordinator {
-        Coordinator()
+@MainActor
+private struct WebView: UIViewRepresentable {
+    let webView: MqWebView
+
+    func makeUIView(context: Context) -> UIView {
+        let mount = UIView()
+        webView.translatesAutoresizingMaskIntoConstraints = false
+        mount.addSubview(webView)
+        NSLayoutConstraint.activate([
+            webView.topAnchor.constraint(equalTo: mount.topAnchor),
+            webView.bottomAnchor.constraint(equalTo: mount.bottomAnchor),
+            webView.leadingAnchor.constraint(equalTo: mount.leadingAnchor),
+            webView.trailingAnchor.constraint(equalTo: mount.trailingAnchor)
+        ])
+        return mount
     }
 
-    func makeUIView(context: Context) -> WKWebView {
+    func updateUIView(_ mount: UIView, context: Context) {}
+}
+
+@MainActor
+final class WebViewSession {
+    private let bridge: Bridge
+    private(set) lazy var webView = makeWebView()
+
+    init(onLanguage: @escaping (MawaqitLanguage) -> Void) {
+        bridge = Bridge(onLanguage: onLanguage)
+    }
+
+    private func makeWebView() -> MqWebView {
         let config = WKWebViewConfiguration()
         // Let the web app play the adhan without a tap when it is open at prayer time.
         config.mediaTypesRequiringUserActionForPlayback = []
-        config.userContentController.add(context.coordinator, name: "MQA")
+        config.userContentController.add(bridge, name: "MQA")
         // Provide the device preference for Follow Device. The bundled page
         // may still use an explicit Arabic/English choice set in Mawaqit.
         let devicePreferences = Locale.preferredLanguages
-        let preferred = Bundle.preferredLocalizations(from: ["ar", "en"],
-                                                       forPreferences: devicePreferences).first == "en" ? "en" : "ar"
+        let preferred = MawaqitLanguage.device.rawValue
         let firstDeviceLanguage = devicePreferences.first ?? ""
         let isArabicDevice = firstDeviceLanguage.split(separator: "-").first?.lowercased() == "ar"
         let languageScript = "window.__mqDeviceLanguage = '\(preferred)'; window.__mqArabicDevice = \(isArabicDevice);"
@@ -72,7 +97,7 @@ struct WebView: UIViewRepresentable {
         webView.isOpaque = false
         webView.backgroundColor = UIColor(red: 11.0 / 255.0, green: 61.0 / 255.0, blue: 46.0 / 255.0, alpha: 1)
         webView.scrollView.bounces = false
-        context.coordinator.webView = webView
+        bridge.webView = webView
         Notify.webView = webView
 
         if let url = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "Web") {
@@ -81,21 +106,23 @@ struct WebView: UIViewRepresentable {
         return webView
     }
 
-    func updateUIView(_ uiView: WKWebView, context: Context) {}
-
-    final class Coordinator: NSObject, WKScriptMessageHandler {
+    @MainActor
+    private final class Bridge: NSObject, WKScriptMessageHandler {
         weak var webView: MqWebView?
+        private let onLanguage: (MawaqitLanguage) -> Void
+
+        init(onLanguage: @escaping (MawaqitLanguage) -> Void) {
+            self.onLanguage = onLanguage
+        }
 
         func userContentController(_ userContentController: WKUserContentController,
                                    didReceive message: WKScriptMessage) {
             guard message.name == "MQA", message.frameInfo.isMainFrame,
                   let body = message.body as? [String: Any] else { return }
-            // Mirror the native container with the HTML. The system owns one-finger VoiceOver gestures.
-            if body["cmd"] as? String == "language", let language = body["lang"] as? String {
-                let direction: UISemanticContentAttribute = language == "ar" ? .forceRightToLeft : .forceLeftToRight
-                if webView?.semanticContentAttribute != direction {
-                    webView?.semanticContentAttribute = direction
-                    webView?.scrollView.semanticContentAttribute = direction
+            // Follow the effective HTML language. iOS still owns one-finger VoiceOver gestures.
+            if body["cmd"] as? String == "language" {
+                if let code = body["lang"] as? String, let language = MawaqitLanguage(rawValue: code) {
+                    onLanguage(language)
                 }
                 return
             }
