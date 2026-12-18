@@ -1,0 +1,37 @@
+name: Apply muezzin build 33 bundle
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out trial branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/voiceover-direction
+
+      - name: Download, verify and unpack audio bundle
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/mawaqit-muezzin33.zip "https://muse.ai/files/1260504590488644/1185097250560496/576yb2udl3rhpyp2i1jd0cff/mawaqit-muezzin33.zip"
+          echo "5dd645496f3ba14e34daafaa8029c1e76ac8ec3a1510f0bbe9da63ba01b9470c  /tmp/mawaqit-muezzin33.zip" | sha256sum -c -
+          unzip -o /tmp/mawaqit-muezzin33.zip -d .
+
+      - name: Remove this one-time workflow and commit bundle
+        run: |
+          set -euo pipefail
+          rm -f .github/workflows/apply-muezzin33.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git commit -m "Improve muezzin audio quality and add two CC0 voices for build 33"
+          git push origin HEAD:feature/voiceover-direction
