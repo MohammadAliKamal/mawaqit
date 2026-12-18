@@ -11,13 +11,17 @@ struct ContentView: View {
 // WKWebView subclass that forwards the VoiceOver two-finger scrub (escape/Z)
 // gesture into the web app, so it can navigate back one level.
 final class MqWebView: WKWebView {
-    // VoiceOver three-finger swipe. The direction is the way the fingers moved;
-    // the page decides which day that means from the app language.
+    // VoiceOver three-finger swipe. UIAccessibilityScrollDirection is the
+    // scroll direction, opposite to the way the fingers moved (three-finger
+    // swipe left = scroll right). The web layer expects the finger direction
+    // ('left' = fingers moved right-to-left), same as its one-finger touch
+    // handler, and decides which day that means from the app language:
+    // Arabic fingers right-to-left = previous day, left-to-right = next day.
     override func accessibilityScroll(_ direction: UIAccessibilityScrollDirection) -> Bool {
         var d: String?
         switch direction {
-        case .left: d = "left"
-        case .right: d = "right"
+        case .left: d = "right"
+        case .right: d = "left"
         case .next: d = "next"
         case .previous: d = "prev"
         default: d = nil
