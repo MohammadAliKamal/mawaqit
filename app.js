@@ -404,7 +404,7 @@ function hap(pattern) {
 }
 function announce(msg) { var l = $('#live'); l.textContent = ''; setTimeout(function () { l.textContent = msg; }, 60); }
 
-/* ---------- Arabic VoiceOver order (build 31) ----------
+/* ---------- Arabic VoiceOver order (builds 31-32) ----------
    The owner wants, in Arabic only, swipe-left to move to the NEXT element
    (e.g. المواقيت -> القبلة -> الإعدادات) and swipe-right to go back
    (المواقيت -> العشاء). VoiceOver's swipe-right always means "next in
@@ -412,7 +412,15 @@ function announce(msg) { var l = $('#live'); l.textContent = ''; setTimeout(func
    Arabic we reverse the DOM child order recursively and restore the exact
    visual order with flex `order` (converting block containers to flex
    columns). English is left completely untouched; switching language
-   restores the original DOM order. */
+   restores the original DOM order.
+
+   Build 32 fix: dynamic containers (#settingsBody, #prayerBody, #carousel)
+   have their innerHTML replaced on every render, but the container element
+   itself survives — including its voRev flag. In build 31 voReverse then
+   skipped reversing the fresh children at container level while still
+   reversing their subtrees, scrambling sub-page order. Render sites now
+   call voReset() after replacing content, and voReverse/voRestore also
+   self-heal when none of the recorded reversed children remain. */
 var voStyleDone = false;
 function voEnsureStyle() {
   if (voStyleDone) return; voStyleDone = true;
@@ -427,11 +435,32 @@ function voLeaf(el) {
     el.getAttribute('role') === 'img' ||
     el.id === 'compass' || el.id === 'live';
 }
+function voClearKids(kids) {
+  kids.forEach(function (k) { k.style.order = ''; k.style.alignSelf = ''; k.style.marginBottom = ''; });
+}
+/* Forget a container's reversed state after its content was replaced
+   (innerHTML), so the fresh children get reversed on the next voApply. */
+function voReset(el) {
+  if (!el) return;
+  delete el.dataset.voRev;
+  el._voKids = null;
+  el.classList.remove('vo-col');
+}
+/* True when the container was reversed before but every recorded child is
+   gone, i.e. its content was fully replaced without a voReset. */
+function voStale(el, kids) {
+  if (!el.dataset.voRev || !el._voKids) return false;
+  return !el._voKids.some(function (k) { return kids.indexOf(k) >= 0; });
+}
 function voReverse(el) {
   if (!el || voLeaf(el)) return;
   var kids = [].slice.call(el.children);
   kids.forEach(voReverse);
-  if (kids.length < 2 || el.dataset.voRev) return;
+  if (el.dataset.voRev) {
+    if (!voStale(el, kids)) return;
+    voReset(el); voClearKids(kids);
+  }
+  if (kids.length < 2) return;
   var cs = getComputedStyle(el);
   var isFlex = cs.display === 'flex' || cs.display === 'inline-flex';
   /* Hidden flex containers (panels, alert bar) report display:none; the
@@ -460,6 +489,7 @@ function voReverse(el) {
     }
   });
   kids.slice().reverse().forEach(function (k) { el.appendChild(k); });
+  el._voKids = kids;
   el.dataset.voRev = '1';
 }
 function voRestore(el) {
@@ -467,10 +497,11 @@ function voRestore(el) {
   [].slice.call(el.children).forEach(voRestore);
   if (!el.dataset.voRev) return;
   var kids = [].slice.call(el.children);
-  kids.slice().reverse().forEach(function (k) { el.appendChild(k); });
-  kids.forEach(function (k) { k.style.order = ''; k.style.alignSelf = ''; k.style.marginBottom = ''; });
-  el.classList.remove('vo-col');
-  delete el.dataset.voRev;
+  /* Content replaced since reversal: fresh children are already in logical
+     order (their subtrees were restored above); just clear the state. */
+  if (!voStale(el, kids)) kids.slice().reverse().forEach(function (k) { el.appendChild(k); });
+  voClearKids(kids);
+  voReset(el);
 }
 function voApply() { if (L() === 'ar') { voEnsureStyle(); voReverse(document.body); } }
 function voSync() { if (L() === 'ar') voApply(); else voRestore(document.body); }
@@ -515,7 +546,7 @@ function renderSlides(focusHead) {
     });
     html += '</ul></section>';
   });
-  car.innerHTML = html; voApply(); recenter();
+  car.innerHTML = html; voReset(car); voApply(); recenter();
   $('#todayBtn').hidden = dayOffset === 0;
   if (focusHead) { var h = car.querySelector('.slide[data-rel="0"] h2'); if (h) h.focus({ preventScroll: true }); }
 }
@@ -686,7 +717,7 @@ function openMzPage(k) {
   mzPrayer = k;
   TABS.forEach(function (n) { $('#p-' + n).hidden = true; });
   $('#p-prayer').hidden = false; syncTabsAccess();
-  var B = $('#prayerBody'); B.innerHTML = '';
+  var B = $('#prayerBody'); B.innerHTML = ''; voReset(B);
   var hd = el('<div class="subhead"><button type="button" class="btn" id="prayer-back">' + esc(t('backTimes')) + '</button><h2 id="prayer-h" tabindex="-1">' + esc(t('mzPerPrayerT', t(k))) + '</h2></div>'); B.appendChild(hd);
   hd.querySelector('button').addEventListener('click', function () { tap(); closeMzPage(); });
   var g = el('<section class="group" role="radiogroup" aria-label="' + esc(t('mzPick')) + '"></section>'); B.appendChild(g);
@@ -831,7 +862,7 @@ var sid = 0;
 var sPage = null;
 function buildSettings(focusId, page) {
   if (page !== undefined) sPage = page; var P = sPage;
-  var B = $('#settingsBody'), lg = L(); B.innerHTML = ''; sid = 0; var g;
+  var B = $('#settingsBody'), lg = L(); B.innerHTML = ''; voReset(B); sid = 0; var g;
   function group(title) { g = el('<section class="group" aria-labelledby="g' + (++sid) + '"><h3 id="g' + sid + '">' + esc(title) + '</h3></section>'); B.appendChild(g); return g; }
   function select(id, label, list, val, fn, note) {
     var r = el('<div class="row optrow" id="' + id + '" tabindex="-1"><span class="lab" id="' + id + 'l">' + esc(label) + '</span><div class="olist" role="radiogroup" aria-labelledby="' + id + 'l"></div>' + (note ? '<small>' + esc(note) + '</small>' : '') + '</div>'); g.appendChild(r);
