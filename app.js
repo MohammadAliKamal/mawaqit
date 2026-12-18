@@ -404,6 +404,77 @@ function hap(pattern) {
 }
 function announce(msg) { var l = $('#live'); l.textContent = ''; setTimeout(function () { l.textContent = msg; }, 60); }
 
+/* ---------- Arabic VoiceOver order (build 31) ----------
+   The owner wants, in Arabic only, swipe-left to move to the NEXT element
+   (e.g. المواقيت -> القبلة -> الإعدادات) and swipe-right to go back
+   (المواقيت -> العشاء). VoiceOver's swipe-right always means "next in
+   accessibility order", and in WKWebView that order follows the DOM, so in
+   Arabic we reverse the DOM child order recursively and restore the exact
+   visual order with flex `order` (converting block containers to flex
+   columns). English is left completely untouched; switching language
+   restores the original DOM order. */
+var voStyleDone = false;
+function voEnsureStyle() {
+  if (voStyleDone) return; voStyleDone = true;
+  var st = document.createElement('style');
+  st.textContent = '.vo-col:not([hidden]){display:flex;flex-direction:column}' +
+    '.alertbar.vo-col:not([hidden]){flex-direction:row}';
+  document.head.appendChild(st);
+}
+function voLeaf(el) {
+  return /^(BUTTON|A|INPUT|SELECT|TEXTAREA|SVG|OUTPUT|SCRIPT|STYLE)$/.test(el.tagName) ||
+    el.getAttribute('aria-hidden') === 'true' ||
+    el.getAttribute('role') === 'img' ||
+    el.id === 'compass' || el.id === 'live';
+}
+function voReverse(el) {
+  if (!el || voLeaf(el)) return;
+  var kids = [].slice.call(el.children);
+  kids.forEach(voReverse);
+  if (kids.length < 2 || el.dataset.voRev) return;
+  var cs = getComputedStyle(el);
+  var isFlex = cs.display === 'flex' || cs.display === 'inline-flex';
+  /* Hidden flex containers (panels, alert bar) report display:none; the
+     vo-col rule is :not([hidden]) so they keep their CSS layout when shown,
+     and .alertbar keeps its row direction via the extra rule above. */
+  if (!isFlex) el.classList.add('vo-col');
+  var rtl = cs.direction === 'rtl', ta = cs.textAlign;
+  var margins = kids.map(function (k) {
+    var s = getComputedStyle(k);
+    return { d: s.display, mt: parseFloat(s.marginTop) || 0, mb: parseFloat(s.marginBottom) || 0 };
+  });
+  kids.forEach(function (k, i) {
+    k.style.order = String(i);
+    if (!isFlex) {
+      /* Block -> flex column: keep inline-level children at their original
+         horizontal alignment instead of stretching them full width. */
+      if (margins[i].d === 'inline' || margins[i].d === 'inline-block') {
+        k.style.alignSelf = ta === 'center' ? 'center' :
+          ta === 'right' || ta === 'end' ? (rtl ? 'flex-start' : 'flex-end') :
+          ta === 'left' ? (rtl ? 'flex-end' : 'flex-start') : 'flex-start';
+      }
+      /* Flex items' margins do not collapse; reproduce the collapsed gap. */
+      if (i < kids.length - 1 && margins[i].mb >= 0 && margins[i + 1].mt >= 0) {
+        k.style.marginBottom = Math.max(0, Math.max(margins[i].mb, margins[i + 1].mt) - margins[i + 1].mt) + 'px';
+      }
+    }
+  });
+  kids.slice().reverse().forEach(function (k) { el.appendChild(k); });
+  el.dataset.voRev = '1';
+}
+function voRestore(el) {
+  if (!el || voLeaf(el)) return;
+  [].slice.call(el.children).forEach(voRestore);
+  if (!el.dataset.voRev) return;
+  var kids = [].slice.call(el.children);
+  kids.slice().reverse().forEach(function (k) { el.appendChild(k); });
+  kids.forEach(function (k) { k.style.order = ''; k.style.alignSelf = ''; k.style.marginBottom = ''; });
+  el.classList.remove('vo-col');
+  delete el.dataset.voRev;
+}
+function voApply() { if (L() === 'ar') { voEnsureStyle(); voReverse(document.body); } }
+function voSync() { if (L() === 'ar') voApply(); else voRestore(document.body); }
+
 /* ---------- main render ---------- */
 var dayOffset = 0, settleTimer = null, building = false;
 function pad() {}
@@ -421,6 +492,7 @@ function renderStatic() {
   $('#tabs').setAttribute('dir', lg === 'ar' ? 'rtl' : 'ltr');
   $('#alertStop').textContent = t('stopAdhan');
   $('#qTitle').textContent = t('qibla'); $('#sTitle').textContent = t('t_settings');
+  voSync();
   $('#apple-title') && 0;
 }
 function renderSlides(focusHead) {
@@ -443,7 +515,7 @@ function renderSlides(focusHead) {
     });
     html += '</ul></section>';
   });
-  car.innerHTML = html; recenter();
+  car.innerHTML = html; voApply(); recenter();
   $('#todayBtn').hidden = dayOffset === 0;
   if (focusHead) { var h = car.querySelector('.slide[data-rel="0"] h2'); if (h) h.focus({ preventScroll: true }); }
 }
@@ -621,6 +693,7 @@ function openMzPage(k) {
   var cur = (S.muezzinBy && S.muezzinBy[k]) || 'default';
   if (cur !== 'default' && MZ.indexOf(cur) < 0) cur = 'default';
   mzPickerRows(g, [['default', t('mzDefault')]].concat(MZ.map(function (id) { return [id, t('mz_' + id)]; })), cur, function (id) { if (!S.muezzinBy) S.muezzinBy = {}; S.muezzinBy[k] = id; save(); });
+  voApply();
   window.scrollTo(0, 0);
   var h = $('#prayer-h'); if (h) h.focus({ preventScroll: true });
 }
@@ -797,6 +870,7 @@ function buildSettings(focusId, page) {
     var ml = el('<nav class="smenu" aria-label="' + esc(t('settingsT')) + '"></nav>'); B.appendChild(ml);
     [['loc', t('loc')], ['calc', t('calc')], ['offsets', t('offsets')], ['alerts', t('alerts')], ['muezzin', t('muezzinT')], ['qibla', t('qs')], ['sounds', t('sounds')], ['display', t('display')], ['about', t('about')]].forEach(function (p) { var b = el('<button type="button" class="btn menu" id="m-' + p[0] + '"><span>' + esc(p[1]) + '</span><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'); ml.appendChild(b); b.addEventListener('click', function () { tap(); buildSettings(null, p[0]); var hh = $('#sub-h'); if (hh) hh.focus(); window.scrollTo(0, 0); }); });
     B.appendChild(el('<p class="hint" id="verLine">' + esc(t('verH') + ': ' + nd(VERSION)) + '</p>'));
+    voApply();
     syncTabsAccess();
     if (focusId) { var f0 = document.getElementById(focusId); if (f0) f0.focus(); }
     return;
@@ -894,6 +968,7 @@ function buildSettings(focusId, page) {
   g.appendChild(el('<p><a href="mailto:dr.mohammad.ali.kamal@gmail.com">' + esc(t('email')) + '</a></p>'));
   g.appendChild(el('<h4>' + esc(t('verH')) + '</h4>')); g.appendChild(el('<p>' + esc(nd(VERSION)) + '</p>'));
   }
+  voApply();
   syncTabsAccess();
   if (focusId) { var f = document.getElementById(focusId); if (f) f.focus(); }
 }
