@@ -105,3 +105,15 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         completionHandler([.banner, .list, .sound])
     }
 }
+
+extension View {
+    /// Inner (pushed) pages hide the bottom tab bar; only the top back
+    /// button returns. Root tabs keep the tab bar.
+    @ViewBuilder func hideTabBarOnPush() -> some View {
+        if #available(iOS 16.0, *) {
+            self.toolbar(.hidden, for: .tabBar)
+        } else {
+            self
+        }
+    }
+}

@@ -136,7 +136,7 @@ struct TimesView: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(label)
         } else {
-            NavigationLink(destination: MuezzinPickerView(prayer: prayer)) {
+            NavigationLink(destination: MuezzinPickerView(prayer: prayer).hideTabBarOnPush()) {
                 HStack {
                     Text(name); Spacer()
                     if !tag.isEmpty { Text(tag).font(.caption).foregroundColor(.secondary) }

@@ -43,7 +43,7 @@ struct SettingsView: View {
 
     private func sectionLink<D: View>(_ icon: String, _ title: String, _ value: String,
                                       @ViewBuilder destination: () -> D) -> some View {
-        NavigationLink(destination: destination()) {
+        NavigationLink(destination: destination().hideTabBarOnPush()) {
             HStack(spacing: 12) {
                 Image(systemName: icon).foregroundColor(.accentColor).frame(width: 28)
                 Text(title)
@@ -105,7 +105,7 @@ private struct PickerRow<Value: Hashable>: View {
     let options: [(Value, String)]
     @Binding var selection: Value
     var body: some View {
-        NavigationLink(destination: OptionListPage(title: title, options: options, selection: $selection)) {
+        NavigationLink(destination: OptionListPage(title: title, options: options, selection: $selection).hideTabBarOnPush()) {
             HStack {
                 Text(title)
                 Spacer()
@@ -274,14 +274,14 @@ private struct MuezzinPage: View {
     private func t(_ ar: String, _ en: String) -> String { arabic ? ar : en }
     var body: some View {
         Form {
-            NavigationLink(destination: MuezzinPickerView()) {
+            NavigationLink(destination: MuezzinPickerView().hideTabBarOnPush()) {
                 HStack {
                     Text(t("اختر المؤذن", "Choose the muezzin")); Spacer()
                     Text(Muezzins.all.first { $0.id == store.settings.muezzin }?.name(arabic: arabic) ?? "")
                         .foregroundColor(.secondary).lineLimit(1)
                 }
             }
-            NavigationLink(destination: MuezzinPickerView(fajrOnly: true)) {
+            NavigationLink(destination: MuezzinPickerView(fajrOnly: true).hideTabBarOnPush()) {
                 HStack {
                     Text(t("مؤذن الفجر", "Fajr muezzin")); Spacer()
                     Text(store.settings.muezzinFajr == "same"
