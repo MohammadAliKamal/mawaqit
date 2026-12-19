@@ -12,6 +12,11 @@ var CITIES = [
   ['salmiya', 'السالمية', 'Salmiya', 29.3339, 48.0764, 'Asia/Kuwait'],
   ['ahmadi', 'الأحمدي', 'Al Ahmadi', 29.0769, 48.0838, 'Asia/Kuwait'],
   ['jahra', 'الجهراء', 'Al Jahra', 29.3375, 47.6581, 'Asia/Kuwait'],
+  ['mubarakalkabeer', 'مبارك الكبير', 'Mubarak Al-Kabeer', 29.213, 48.083, 'Asia/Kuwait'],
+  ['wafra', 'الوفرة', 'Al Wafra', 28.567, 48.083, 'Asia/Kuwait'],
+  ['sabahalahmad', 'صباح الأحمد', 'Sabah Al-Ahmad', 28.85, 48.09, 'Asia/Kuwait'],
+  ['khairan', 'الخيران', 'Al Khairan', 28.65, 48.37, 'Asia/Kuwait'],
+  ['abdali', 'العبدلي', 'Al Abdali', 30.0, 47.7, 'Asia/Kuwait'],
   ['makkah', 'مكة المكرمة', 'Makkah', 21.4225, 39.8262, 'Asia/Riyadh'],
   ['madinah', 'المدينة المنورة', 'Madinah', 24.4672, 39.6111, 'Asia/Riyadh'],
   ['riyadh', 'الرياض', 'Riyadh', 24.7136, 46.6753, 'Asia/Riyadh'],
@@ -290,7 +295,7 @@ function params(y, m, d) {
     p = { fajr: +c.fajr, shurooq: +c.shurooq, maghrib: c.maghribMode === 'min' ? { min: +c.maghribVal } : { angle: +c.maghribVal }, isha: c.ishaMode === 'min' ? { min: +c.ishaVal } : { angle: +c.ishaVal } };
   } else {
     var mm = PT.METHODS[S.method] || PT.METHODS.kuwait;
-    p = { fajr: mm.fajr, shurooq: 0.833, maghrib: mm.maghrib || null, isha: mm.isha };
+    p = { fajr: mm.fajr, shurooq: 0.833, maghrib: mm.maghrib || null, isha: mm.isha, adj: mm.adj || null, roundUp: !!mm.roundUp };
     if (mm.ramadanIsha && hijriMonth(y, m, d) === 9) p.isha = { min: mm.ramadanIsha };
   }
   p.asr = +S.asr === 2 ? 2 : 1; return p;
@@ -308,8 +313,8 @@ function dayTimes(off, loc) {
   var tp = tzParts(Date.now(), loc.tz), u = new Date(Date.UTC(tp.y, tp.m - 1, tp.d + off));
   var y = u.getUTCFullYear(), m = u.getUTCMonth() + 1, d = u.getUTCDate();
   var clat = loc.lat, clon = loc.lon;
-  // Kuwait's official (Awqaf) timetable is one table for the whole country, computed for Kuwait City
-  if (S.method === 'kuwait' && clat > 28.5 && clat < 30.2 && clon > 46.4 && clon < 48.6) { clat = 29.3759; clon = 47.9774; }
+  // Use the actual location with the chosen method's angles, so areas such as
+  // Al Jahra, Al Ahmadi and Al Wafra get their own times instead of Kuwait City's.
   var raw = PT.compute(y, m, d, clat, clon, params(y, m, d)), out = {};
   PN.forEach(function (k) { out[k] = isNaN(raw[k]) ? NaN : raw[k] + (+S.offsets[k] || 0) * 60000; });
   var r = { y: y, m: m, d: d, t: out, tz: loc.tz }; cache[key] = r; return r;
