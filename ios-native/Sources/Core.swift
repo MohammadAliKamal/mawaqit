@@ -72,29 +72,44 @@ public enum Core {
     }
 
     public static func formatTime(_ date: Date, timeZone: TimeZone, arabic: Bool, hour12: Bool) -> String {
-        let f = DateFormatter()
-        f.timeZone = timeZone
-        f.locale = Locale(identifier: arabic ? "ar-u-nu-arab" : "en_US")
-        f.dateFormat = hour12 ? "h:mm a" : "HH:mm"
-        return f.string(from: date)
+        // Manual formatting: DateFormatter with ar-u-nu-arab returned empty
+        // strings on device (build 40), hiding Arabic times entirely.
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = timeZone
+        let c = cal.dateComponents([.hour, .minute], from: date)
+        let h24 = c.hour ?? 0, m = c.minute ?? 0
+        let mm = m < 10 ? "0\(m)" : "\(m)"
+        if hour12 {
+            let h = h24 % 12 == 0 ? 12 : h24 % 12
+            let period = arabic ? (h24 < 12 ? "ص" : "م") : (h24 < 12 ? "AM" : "PM")
+            let raw = "\(h):\(mm) \(period)"
+            return arabic ? arabicDigits(raw) : raw
+        }
+        let hh = h24 < 10 ? "0\(h24)" : "\(h24)"
+        let raw = "\(hh):\(mm)"
+        return arabic ? arabicDigits(raw) : raw
     }
 
     public static func gregorianString(_ day: Day, arabic: Bool) -> String {
-        let f = DateFormatter()
-        f.timeZone = day.timeZone
-        f.locale = Locale(identifier: arabic ? "ar-u-nu-arab" : "en_US")
-        f.dateFormat = "EEEE, d MMMM yyyy"
-        return f.string(from: day.date)
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = day.timeZone
+        let c = cal.dateComponents([.weekday, .day, .month, .year], from: day.date)
+        let wdAr = ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"]
+        let wdEn = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"]
+        let moAr = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"]
+        let moEn = ["January","February","March","April","May","June","July","August","September","October","November","December"]
+        let wd = (c.weekday ?? 1) - 1, mo = (c.month ?? 1) - 1
+        if arabic { return arabicDigits("\(wdAr[wd])، \(c.day ?? 1) \(moAr[mo]) \(c.year ?? 0)") }
+        return "\(wdEn[wd]), \(c.day ?? 1) \(moEn[mo]) \(c.year ?? 0)"
     }
 
     public static func hijriString(_ day: Day, arabic: Bool, adj: Int) -> String {
         let date = Calendar.current.date(byAdding: .day, value: adj, to: day.date) ?? day.date
-        let f = DateFormatter()
-        f.calendar = Calendar(identifier: .islamicUmmAlQura)
-        f.timeZone = day.timeZone
-        f.locale = Locale(identifier: arabic ? "ar-u-nu-arab" : "en_US")
-        f.dateFormat = "d MMMM yyyy"
-        return f.string(from: date) + (arabic ? " هـ" : " AH")
+        var cal = Calendar(identifier: .islamicUmmAlQura); cal.timeZone = day.timeZone
+        let c = cal.dateComponents([.day, .month, .year], from: date)
+        let moAr = ["محرم","صفر","ربيع الأول","ربيع الآخر","جمادى الأولى","جمادى الآخرة","رجب","شعبان","رمضان","شوال","ذو القعدة","ذو الحجة"]
+        let moEn = ["Muharram","Safar","Rabi al-Awwal","Rabi al-Thani","Jumada al-Ula","Jumada al-Akhirah","Rajab","Shaban","Ramadan","Shawwal","Dhu al-Qadah","Dhu al-Hijjah"]
+        let mo = max(0, min(11, (c.month ?? 1) - 1))
+        if arabic { return arabicDigits("\(c.day ?? 1) \(moAr[mo]) \(c.year ?? 0) هـ") }
+        return "\(c.day ?? 1) \(moEn[mo]) \(c.year ?? 0) AH"
     }
 
     public static func durationString(_ seconds: TimeInterval, arabic: Bool) -> String {

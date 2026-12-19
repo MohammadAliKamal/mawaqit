@@ -5,6 +5,7 @@
 // Day change: one-finger swipe right-to-left = previous day, left-to-right
 // = next day; VoiceOver three-finger scroll uses the same directions.
 import SwiftUI
+import UIKit
 
 struct TimesView: View {
     @EnvironmentObject var store: SettingsStore
@@ -65,17 +66,11 @@ struct TimesView: View {
                             .voOrder(4 + idx, of: total, arabic: arabic)
                     }
                 }
-                Section {
-                    HStack {
-                        Button(arabic ? "اليوم السابق" : "Previous day") { dayOffset -= 1 }
-                        Spacer()
-                        if dayOffset != 0 {
-                            Button(arabic ? "العودة إلى اليوم" : "Back to today") { dayOffset = 0 }
-                        }
-                        Spacer()
-                        Button(arabic ? "اليوم التالي" : "Next day") { dayOffset += 1 }
+                if dayOffset != 0 {
+                    Section {
+                        Button(arabic ? "العودة إلى اليوم" : "Back to today") { dayOffset = 0 }
+                            .voOrder(total - 1, of: total, arabic: arabic)
                     }
-                    .voOrder(total - 1, of: total, arabic: arabic)
                 }
             }
             .navigationTitle(arabic ? "المواقيت" : "Prayer Times")
@@ -185,6 +180,8 @@ struct MuezzinPickerView: View {
                 HStack {
                     Button {
                         select(option.0)
+                        if store.settings.sfx { audio.playTap(style: store.settings.tapSound, volume: store.settings.vol) }
+                        UIAccessibility.post(notification: .announcement, argument: arabic ? "تم الاختيار" : "Selected")
                     } label: {
                         HStack {
                             Text(option.1)

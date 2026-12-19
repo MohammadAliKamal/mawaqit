@@ -53,10 +53,11 @@ struct QiblaView: View {
                     if store.settings.vibrate {
                         UINotificationFeedbackGenerator().notificationOccurred(.success)
                     }
-                    switch store.settings.alignSound {
-                    case "takbeer": audio.playBundledCAF("takbeer")
-                    case "adhan": audio.playBundledCAF("adhan_short")
-                    default: break
+                    let align = store.settings.alignSound
+                    if align == "takbeer" { audio.playBundledCAF("takbeer") }
+                    else if align == "adhan" { audio.playBundledCAF("adhan_short") }
+                    else if align.hasPrefix("muezzin:") {
+                        audio.toggle(muezzinID: String(align.dropFirst("muezzin:".count)), kind: "t2")
                     }
                     UIAccessibility.post(notification: .announcement,
                                          argument: t("أنت باتجاه القبلة", "You are facing the Qibla"))
@@ -68,7 +69,11 @@ struct QiblaView: View {
                 let interval = max(0.15, min(1.2, abs(diff) / 90))
                 if Date().timeIntervalSince(lastTick) >= interval {
                     lastTick = Date()
-                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    // Tick SOUND always (when guide on), independent of vibration setting.
+                    audio.playTick(volume: store.settings.vol)
+                    if store.settings.vibrate {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    }
                 }
             }
             .onDisappear { headingService.stop() }

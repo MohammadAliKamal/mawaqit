@@ -74,13 +74,59 @@ public final class HeadingService: NSObject, ObservableObject, CLLocationManager
     public func start() {
         let status = manager.authorizationStatus
         if status == .notDetermined { manager.requestWhenInUseAuthorization() }
-        manager.headingFilter = 1
+        manager.headingFilter = kCLHeadingFilterNone
+        manager.desiredAccuracy = kCLLocationAccuracyBest
+        manager.startUpdatingLocation()
         manager.startUpdatingHeading()
         running = true
     }
 
+
+    /// Synthesized UI sounds (button tap / qibla tick). No bundled asset
+    /// needed; plays through playback session so it works with the silent
+    /// switch, independent of the vibration setting.
+    public func playTap(style: String, volume: Double) {
+        switch style {
+        case "drop": playTone(freq: 880, seconds: 0.12, volume: volume)
+        case "bell": playTone(freq: 1568, seconds: 0.25, volume: volume)
+        default: playTone(freq: 620, seconds: 0.07, volume: volume)
+        }
+    }
+
+    public func playTick(volume: Double = 0.6) {
+        playTone(freq: 1200, seconds: 0.04, volume: volume)
+    }
+
+    private func playTone(freq: Double, seconds: Double, volume: Double) {
+        let sampleRate = 44100.0
+        let frames = Int(sampleRate * seconds)
+        var data = Data()
+        // Minimal WAV header (16-bit mono PCM).
+        let byteCount = frames * 2
+        func u32(_ v: UInt32) { var x = v.littleEndian; data.append(Data(bytes: &x, count: 4)) }
+        func u16(_ v: UInt16) { var x = v.littleEndian; data.append(Data(bytes: &x, count: 2)) }
+        data.append("RIFF".data(using: .ascii)!); u32(UInt32(36 + byteCount))
+        data.append("WAVEfmt ".data(using: .ascii)!); u32(16); u16(1); u16(1)
+        u32(UInt32(sampleRate)); u32(UInt32(sampleRate * 2)); u16(2); u16(16)
+        data.append("data".data(using: .ascii)!); u32(UInt32(byteCount))
+        for i in 0..<frames {
+            let envelope = 1.0 - Double(i) / Double(frames)
+            let sample = sin(2 * Double.pi * freq * Double(i) / sampleRate) * envelope
+            var v = Int16(max(-1, min(1, sample)) * 32767 * 0.8).littleEndian
+            data.append(Data(bytes: &v, count: 2))
+        }
+        do {
+            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers])
+            try AVAudioSession.sharedInstance().setActive(true)
+            tonePlayer = try AVAudioPlayer(data: data)
+            tonePlayer?.volume = Float(max(0, min(1, volume)))
+            tonePlayer?.play()
+        } catch { }
+    }
+
     public func stop() {
         manager.stopUpdatingHeading()
+        manager.stopUpdatingLocation()
         running = false
         heading = nil
     }
@@ -97,6 +143,7 @@ public final class HeadingService: NSObject, ObservableObject, CLLocationManager
 public final class AudioService: NSObject, ObservableObject, AVAudioPlayerDelegate {
     @Published public var playingID: String? = nil
     private var player: AVAudioPlayer?
+    private var tonePlayer: AVAudioPlayer?
 
     public func toggle(muezzinID: String, kind: String = "t2") {
         if playingID == muezzinID { stop(); return }
