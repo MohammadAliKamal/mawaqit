@@ -34,25 +34,25 @@ struct TimesView: View {
                         .voOrder(0, of: total, arabic: arabic)
                     if let next = next {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(arabic ? "الباقي على الأذان" : "Time remaining until adhan")
+                            Text(arabic ? "باقي على الأذان" : "Time remaining until adhan")
                                 .font(.headline)
                             Text(Core.durationString(next.1.timeIntervalSince(now), arabic: arabic))
                                 .font(.largeTitle.monospacedDigit())
                         }
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(arabic
-                            ? "الباقي على الأذان \(Core.spokenDuration(next.1.timeIntervalSince(now), arabic: true))"
-                            : "Time remaining until adhan: \(Core.spokenDuration(next.1.timeIntervalSince(now), arabic: false))")
+                            ? "باقي على الأذان \(Core.durationString(next.1.timeIntervalSince(now), arabic: true))"
+                            : "Time remaining until adhan \(Core.durationString(next.1.timeIntervalSince(now), arabic: false))")
                         .voOrder(1, of: total, arabic: arabic)
                     }
                     if let current = current, now.timeIntervalSince(current.1) < 1800 {
                         Text(arabic
-                             ? "مضى على الأذان \(Core.durationString(now.timeIntervalSince(current.1), arabic: true))"
-                             : "Time since adhan \(Core.durationString(now.timeIntervalSince(current.1), arabic: false))")
+                             ? "مضى على الأذان \(Core.durationMMSS(now.timeIntervalSince(current.1), arabic: true))"
+                             : "Time since adhan \(Core.durationMMSS(now.timeIntervalSince(current.1), arabic: false))")
                             .font(.subheadline)
                             .accessibilityLabel(arabic
-                                ? "مضى على الأذان \(Core.spokenDuration(now.timeIntervalSince(current.1), arabic: true, includeHours: false))"
-                                : "Time since adhan: \(Core.spokenDuration(now.timeIntervalSince(current.1), arabic: false, includeHours: false))")
+                                ? "مضى على الأذان \(Core.durationMMSS(now.timeIntervalSince(current.1), arabic: true))"
+                                : "Time since adhan \(Core.durationMMSS(now.timeIntervalSince(current.1), arabic: false))")
                             .voOrder(2, of: total, arabic: arabic)
                     }
                     VStack(alignment: .leading, spacing: 2) {
