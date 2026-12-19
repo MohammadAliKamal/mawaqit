@@ -15,15 +15,15 @@
   var METHODS = {
     kuwait:   { fajr: 18,   isha: { angle: 17.5 } },
     ummalqura:{ fajr: 18.5, isha: { min: 90 }, ramadanIsha: 120 },
-    mwl:      { fajr: 18,   isha: { angle: 17 } },
-    egypt:    { fajr: 19.5, isha: { angle: 17.5 } },
-    karachi:  { fajr: 18,   isha: { angle: 18 } },
-    isna:     { fajr: 15,   isha: { angle: 15 } },
+    mwl:      { fajr: 18,   isha: { angle: 17 }, adj: { dhuhr: 1 } },
+    egypt:    { fajr: 19.5, isha: { angle: 17.5 }, adj: { dhuhr: 1 } },
+    karachi:  { fajr: 18,   isha: { angle: 18 }, adj: { dhuhr: 1 } },
+    isna:     { fajr: 15,   isha: { angle: 15 }, adj: { dhuhr: 1 } },
     gulf:     { fajr: 19.5, isha: { min: 90 } },
-    uae:      { fajr: 18.2, isha: { angle: 18.2 } },
+    uae:      { fajr: 18.2, isha: { angle: 18.2 }, adj: { sunrise: -3, dhuhr: 3, asr: 3, maghrib: 3 } },
     qatar:    { fajr: 18,   isha: { min: 90 } },
-    turkey:   { fajr: 18,   isha: { angle: 17 } },
-    singapore:{ fajr: 20,   isha: { angle: 18 } },
+    turkey:   { fajr: 18,   isha: { angle: 17 }, adj: { sunrise: -7, dhuhr: 5, asr: 4, maghrib: 7 } },
+    singapore:{ fajr: 20,   isha: { angle: 18 }, adj: { dhuhr: 1 }, roundUp: true },
     tehran:   { fajr: 17.7, isha: { angle: 14 }, maghrib: { angle: 4.5 } },
     jafari:   { fajr: 16,   isha: { angle: 14 }, maghrib: { angle: 4 } }
   };
@@ -85,7 +85,9 @@
     }
     var base = Date.UTC(y, m - 1, d), out = {};
     ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'].forEach(function (k) {
-      out[k] = isNaN(n[k]) ? NaN : Math.round((base + n[k] * 3600000) / 60000) * 60000;
+      if (isNaN(n[k])) { out[k] = NaN; return; }
+      var ms = base + n[k] * 3600000 + ((p.adj && p.adj[k]) || 0) * 60000;
+      out[k] = (p.roundUp ? Math.ceil(ms / 60000) : Math.round(ms / 60000)) * 60000;
     });
     return out;
   }

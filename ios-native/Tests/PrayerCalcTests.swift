@@ -1,0 +1,58 @@
+// PrayerCalcTests.swift — golden values produced by the current JS calc
+// (calc.js + app.js params) and cross-checked against published Awqaf tables
+// and the build-34/35 device screenshots. All dates 2026-12-19.
+import XCTest
+@testable import MawaqitNative
+
+final class PrayerCalcTests: XCTestCase {
+    private func hhmm(_ times: [Prayer: Date], tz: String) -> [String] {
+        let f = DateFormatter()
+        f.timeZone = TimeZone(identifier: tz)
+        f.dateFormat = "HH:mm"
+        f.locale = Locale(identifier: "en_US_POSIX")
+        return Prayer.allCases.map { f.string(from: times[$0]!) }
+    }
+    private func run(method: CalcMethod, lat: Double, lon: Double) -> [Prayer: Date] {
+        let p = PrayerCalc.params(method: method, asrFactor: 1, lat: lat, lon: lon,
+                                  isRamadan: false, custom: CustomParams())
+        return PrayerCalc.compute(year: 2026, month: 12, day: 19, lat: lat, lon: lon, params: p)
+    }
+
+    func testKuwaitCityMatchesAwqafTable() {
+        XCTAssertEqual(hhmm(run(method: .kuwait, lat: 29.3759, lon: 47.9774), tz: "Asia/Kuwait"),
+                       ["05:12", "06:37", "11:45", "14:34", "16:53", "18:16"])
+    }
+    func testJahraRoundsUpOnly() {
+        // Build 35 precaution: Jahra ceil; capital above stays exact.
+        XCTAssertEqual(hhmm(run(method: .kuwait, lat: 29.3375, lon: 47.6581), tz: "Asia/Kuwait"),
+                       ["05:14", "06:39", "11:47", "14:36", "16:55", "18:17"])
+    }
+    func testAhmadiAndWafraExact() {
+        XCTAssertEqual(hhmm(run(method: .kuwait, lat: 29.0769, lon: 48.0838), tz: "Asia/Kuwait"),
+                       ["05:11", "06:36", "11:45", "14:35", "16:53", "18:16"])
+        XCTAssertEqual(hhmm(run(method: .kuwait, lat: 28.567, lon: 48.083), tz: "Asia/Kuwait"),
+                       ["05:11", "06:35", "11:45", "14:36", "16:54", "18:16"])
+    }
+    func testRiyadhUmmAlQura() {
+        XCTAssertEqual(hhmm(run(method: .ummalqura, lat: 24.7136, lon: 46.6753), tz: "Asia/Riyadh"),
+                       ["05:08", "06:32", "11:50", "14:49", "17:09", "18:39"])
+    }
+    func testTurkeyAdjustments() {
+        XCTAssertEqual(hhmm(run(method: .turkey, lat: 41.0082, lon: 28.9784), tz: "Europe/Istanbul"),
+                       ["06:45", "08:17", "13:06", "15:24", "17:45", "19:12"])
+    }
+    func testUAEAdjustments() {
+        XCTAssertEqual(hhmm(run(method: .uae, lat: 25.2048, lon: 55.2708), tz: "Asia/Dubai"),
+                       ["05:36", "06:56", "12:19", "15:17", "17:36", "18:56"])
+    }
+    func testUserOffsetAddedAfterRounding() {
+        let p = PrayerCalc.params(method: .kuwait, asrFactor: 1, lat: 29.3375, lon: 47.6581,
+                                  isRamadan: false, custom: CustomParams())
+        let t = PrayerCalc.compute(year: 2026, month: 12, day: 19, lat: 29.3375, lon: 47.6581,
+                                   params: p, offsets: [.maghrib: 15])
+        XCTAssertEqual(hhmm(t, tz: "Asia/Kuwait")[4], "17:10") // user's +15 Maghrib
+    }
+    func testQiblaFromKuwaitCity() {
+        XCTAssertEqual(PrayerCalc.qiblaBearing(lat: 29.3759, lon: 47.9774), 224.7, accuracy: 0.5)
+    }
+}
