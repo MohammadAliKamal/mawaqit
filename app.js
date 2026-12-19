@@ -288,15 +288,15 @@ function reverseGeocode(lat, lon) {
 function hijriMonth(y, m, d) {
   try { var p = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { month: 'numeric', timeZone: 'UTC' }).formatToParts(Date.UTC(y, m - 1, d, 12)); for (var i = 0; i < p.length; i++) if (p[i].type === 'month') return +p[i].value; } catch (e) {} return 0;
 }
-function inKuwait(loc) { return !!loc && loc.lat >= 28.5 && loc.lat <= 30.1 && loc.lon >= 46.5 && loc.lon <= 48.5; }
+function nearJahra(loc) { return !!loc && Math.abs(loc.lat - 29.3375) <= 0.15 && Math.abs(loc.lon - 47.6581) <= 0.15; }
 function params(y, m, d, loc) {
   var p;
   if (S.method === 'custom') {
     var c = S.custom;
-    p = { fajr: +c.fajr, shurooq: +c.shurooq, maghrib: c.maghribMode === 'min' ? { min: +c.maghribVal } : { angle: +c.maghribVal }, isha: c.ishaMode === 'min' ? { min: +c.ishaVal } : { angle: +c.ishaVal }, roundUp: inKuwait(loc) };
+    p = { fajr: +c.fajr, shurooq: +c.shurooq, maghrib: c.maghribMode === 'min' ? { min: +c.maghribVal } : { angle: +c.maghribVal }, isha: c.ishaMode === 'min' ? { min: +c.ishaVal } : { angle: +c.ishaVal }, roundUp: nearJahra(loc) };
   } else {
     var mm = PT.METHODS[S.method] || PT.METHODS.kuwait;
-    p = { fajr: mm.fajr, shurooq: 0.833, maghrib: mm.maghrib || null, isha: mm.isha, adj: mm.adj || null, roundUp: !!mm.roundUp || inKuwait(loc) };
+    p = { fajr: mm.fajr, shurooq: 0.833, maghrib: mm.maghrib || null, isha: mm.isha, adj: mm.adj || null, roundUp: !!mm.roundUp || nearJahra(loc) };
     if (mm.ramadanIsha && hijriMonth(y, m, d) === 9) p.isha = { min: mm.ramadanIsha };
   }
   p.asr = +S.asr === 2 ? 2 : 1; return p;
