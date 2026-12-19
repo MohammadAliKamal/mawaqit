@@ -410,65 +410,113 @@ function hap(pattern) {
 }
 function announce(msg) { var l = $('#live'); l.textContent = ''; setTimeout(function () { l.textContent = msg; }, 60); }
 
-/* ---------- VoiceOver order: Apple standard (build 37) ----------
-   The owner decided against reversing anything: Arabic and English both
-   keep logical DOM order, so VoiceOver swipe-right moves to the next
-   element, swipe-left goes back, and two-finger read-all reads top-down
-   in logical order — the same as the system and other native apps.
-   Builds 31-36 reversed the Arabic DOM (with flex-order compensation)
-   to make swipe-left advance; that code is removed. The visual RTL
-   layout comes from dir="rtl" alone, exactly as authored.
-   voApply/voSync/voReset remain as no-ops so render sites that called
-   them after replacing content keep working unchanged. */
-function voReset(el) {}
-function voApply() {}
-function voSync() {}
+/* ---------- Arabic VoiceOver order (builds 31-32, restored build 38) ----------
+   The owner wants, in Arabic only, swipe-left to move to the NEXT element
+   (e.g. المواقيت -> القبلة -> الإعدادات) and swipe-right to go back
+   (المواقيت -> العشاء). VoiceOver's swipe-right always means "next in
+   accessibility order", and in WKWebView that order follows the DOM, so in
+   Arabic we reverse the DOM child order recursively and restore the exact
+   visual order with flex `order` (converting block containers to flex
+   columns). English is left completely untouched; switching language
+   restores the original DOM order.
 
-/* ---------- VoiceOver end-of-page wall (build 36) ----------
-   In WKWebView, swiping past the last element wraps VoiceOver back to the
-   first element of the page instead of stopping. The owner wants a wall:
-   after the last word it must stop, not continue to the first.
-   Two visually hidden, focusable sentinels sit at the logical start and
-   end of the body («بداية الصفحة» / «نهاية الصفحة»), so they are the
-   first/last stops on every page (hidden panels and the aria-hidden tab
-   bar on inner pages drop out of the tree, the sentinels do not).
-   VoiceOver landing on a focusable element fires focusin; if focus wraps
-   from one sentinel straight to the other, we send it back to the
-   sentinel it came from, so repeated swipes stay at the wall and keep
-   announcing «نهاية الصفحة» (or «بداية الصفحة» going backwards).
-   The sentinels are first/last in logical DOM order in both languages
-   (build 37 removed the Arabic DOM reversal), so swipe-right advances
-   to «نهاية الصفحة» and swipe-left returns to «بداية الصفحة». */
-var voWallLast = null, voWallAt = 0, voWallBounce = false;
-function voWallLabels() {
-  var ar = L() === 'ar';
-  var a = document.getElementById('vo-wall-start'), b = document.getElementById('vo-wall-end');
-  if (a) { a.textContent = ar ? 'بداية الصفحة' : 'Start of page'; a.setAttribute('aria-label', a.textContent); }
-  if (b) { b.textContent = ar ? 'نهاية الصفحة' : 'End of page'; b.setAttribute('aria-label', b.textContent); }
+   Build 38: owner wants gesture to follow language like native RTL apps
+   (Arabic swipe-left advances, English swipe-right advances), and the
+   build 36/37 page sentinels («بداية/نهاية الصفحة») removed. Known
+   tradeoff in the web shell: one accessibility order drives both swipe
+   and two-finger read-all, so Arabic read-all reads in reverse; logical
+   read-all + end-of-page stop await the native SwiftUI version.
+   Build 32 fix: dynamic containers (#settingsBody, #prayerBody, #carousel)
+   have their innerHTML replaced on every render, but the container element
+   itself survives — including its voRev flag. In build 31 voReverse then
+   skipped reversing the fresh children at container level while still
+   reversing their subtrees, scrambling sub-page order. Render sites now
+   call voReset() after replacing content, and voReverse/voRestore also
+   self-heal when none of the recorded reversed children remain. */
+var voStyleDone = false;
+function voEnsureStyle() {
+  if (voStyleDone) return; voStyleDone = true;
+  var st = document.createElement('style');
+  st.textContent = '.vo-col:not([hidden]){display:flex;flex-direction:column}' +
+    '.alertbar.vo-col:not([hidden]){flex-direction:row}';
+  document.head.appendChild(st);
 }
-(function voWallInit() {
-  function mk(id) {
-    var d = document.createElement('div');
-    d.id = id; d.className = 'sr'; d.setAttribute('tabindex', '0'); d.setAttribute('role', 'note');
-    return d;
+function voLeaf(el) {
+  return /^(BUTTON|A|INPUT|SELECT|TEXTAREA|SVG|OUTPUT|SCRIPT|STYLE)$/.test(el.tagName) ||
+    el.getAttribute('aria-hidden') === 'true' ||
+    el.getAttribute('role') === 'img' ||
+    el.id === 'compass' || el.id === 'live';
+}
+function voClearKids(kids) {
+  kids.forEach(function (k) { k.style.order = ''; k.style.alignSelf = ''; k.style.marginBottom = ''; });
+}
+/* Forget a container's reversed state after its content was replaced
+   (innerHTML), so the fresh children get reversed on the next voApply. */
+function voReset(el) {
+  if (!el) return;
+  delete el.dataset.voRev;
+  el._voKids = null;
+  el.classList.remove('vo-col');
+}
+/* True when the container was reversed before but every recorded child is
+   gone, i.e. its content was fully replaced without a voReset. */
+function voStale(el, kids) {
+  if (!el.dataset.voRev || !el._voKids) return false;
+  return !el._voKids.some(function (k) { return kids.indexOf(k) >= 0; });
+}
+function voReverse(el) {
+  if (!el || voLeaf(el)) return;
+  var kids = [].slice.call(el.children);
+  kids.forEach(voReverse);
+  if (el.dataset.voRev) {
+    if (!voStale(el, kids)) return;
+    voReset(el); voClearKids(kids);
   }
-  document.body.insertBefore(mk('vo-wall-start'), document.body.firstChild);
-  document.body.appendChild(mk('vo-wall-end'));
-  voWallLabels();
-  document.addEventListener('focusin', function (e) {
-    var id = e.target && e.target.id;
-    if (id !== 'vo-wall-start' && id !== 'vo-wall-end') { voWallLast = null; return; }
-    var now = Date.now();
-    if (voWallBounce) { voWallBounce = false; voWallLast = id; voWallAt = now; return; }
-    if (voWallLast && voWallLast !== id && now - voWallAt < 2500) {
-      var back = document.getElementById(voWallLast);
-      voWallBounce = true; voWallLast = back.id; voWallAt = now;
-      setTimeout(function () { try { back.focus({ preventScroll: true }); } catch (err) { back.focus(); } }, 0);
-      return;
+  if (kids.length < 2) return;
+  var cs = getComputedStyle(el);
+  var isFlex = cs.display === 'flex' || cs.display === 'inline-flex';
+  /* Hidden flex containers (panels, alert bar) report display:none; the
+     vo-col rule is :not([hidden]) so they keep their CSS layout when shown,
+     and .alertbar keeps its row direction via the extra rule above. */
+  if (!isFlex) el.classList.add('vo-col');
+  var rtl = cs.direction === 'rtl', ta = cs.textAlign;
+  var margins = kids.map(function (k) {
+    var s = getComputedStyle(k);
+    return { d: s.display, mt: parseFloat(s.marginTop) || 0, mb: parseFloat(s.marginBottom) || 0 };
+  });
+  kids.forEach(function (k, i) {
+    k.style.order = String(i);
+    if (!isFlex) {
+      /* Block -> flex column: keep inline-level children at their original
+         horizontal alignment instead of stretching them full width. */
+      if (margins[i].d === 'inline' || margins[i].d === 'inline-block') {
+        k.style.alignSelf = ta === 'center' ? 'center' :
+          ta === 'right' || ta === 'end' ? (rtl ? 'flex-start' : 'flex-end') :
+          ta === 'left' ? (rtl ? 'flex-end' : 'flex-start') : 'flex-start';
+      }
+      /* Flex items' margins do not collapse; reproduce the collapsed gap. */
+      if (i < kids.length - 1 && margins[i].mb >= 0 && margins[i + 1].mt >= 0) {
+        k.style.marginBottom = Math.max(0, Math.max(margins[i].mb, margins[i + 1].mt) - margins[i + 1].mt) + 'px';
+      }
     }
-    voWallLast = id; voWallAt = now;
-  }, true);
-})();
+  });
+  kids.slice().reverse().forEach(function (k) { el.appendChild(k); });
+  el._voKids = kids;
+  el.dataset.voRev = '1';
+}
+function voRestore(el) {
+  if (!el || voLeaf(el)) return;
+  [].slice.call(el.children).forEach(voRestore);
+  if (!el.dataset.voRev) return;
+  var kids = [].slice.call(el.children);
+  /* Content replaced since reversal: fresh children are already in logical
+     order (their subtrees were restored above); just clear the state. */
+  if (!voStale(el, kids)) kids.slice().reverse().forEach(function (k) { el.appendChild(k); });
+  voClearKids(kids);
+  voReset(el);
+}
+function voApply() { if (L() === 'ar') { voEnsureStyle(); voReverse(document.body); } }
+function voSync() { if (L() === 'ar') voApply(); else voRestore(document.body); }
 
 /* ---------- main render ---------- */
 var dayOffset = 0, settleTimer = null, building = false;
@@ -480,7 +528,7 @@ function renderStatic() {
     try { NA.setLang(lg); nativeLanguage = lg; } catch (e) {}
   }
   document.documentElement.classList.toggle('ios-ar-device', IOS && window.__mqArabicDevice === true && lg === 'ar');
-  document.title = t('app'); $('#appTitle').textContent = t('app'); voWallLabels();
+  document.title = t('app'); $('#appTitle').textContent = t('app');
   $('#lb-times').textContent = t('t_times'); $('#lb-qibla').textContent = t('t_qibla'); $('#lb-settings').textContent = t('t_settings');
   $('#todayBtn').textContent = t('backToday');
   $('#carousel').setAttribute('dir', lg === 'ar' ? 'rtl' : 'ltr');
