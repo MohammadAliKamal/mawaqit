@@ -82,6 +82,27 @@ public final class HeadingService: NSObject, ObservableObject, CLLocationManager
     }
 
 
+    public func stop() {
+        manager.stopUpdatingHeading()
+        manager.stopUpdatingLocation()
+        running = false
+        heading = nil
+    }
+
+    public func locationManager(_ manager: CLLocationManager, didUpdateHeading newHeading: CLHeading) {
+        heading = newHeading.trueHeading >= 0 ? newHeading.trueHeading : newHeading.magneticHeading
+    }
+
+    public func locationManagerShouldDisplayHeadingCalibration(_ manager: CLLocationManager) -> Bool { false }
+}
+
+// MARK: - Audio preview
+
+public final class AudioService: NSObject, ObservableObject, AVAudioPlayerDelegate {
+    @Published public var playingID: String? = nil
+    private var player: AVAudioPlayer?
+    private var tonePlayer: AVAudioPlayer?
+
     /// Synthesized UI sounds (button tap / qibla tick). No bundled asset
     /// needed; plays through playback session so it works with the silent
     /// switch, independent of the vibration setting.
@@ -124,26 +145,6 @@ public final class HeadingService: NSObject, ObservableObject, CLLocationManager
         } catch { }
     }
 
-    public func stop() {
-        manager.stopUpdatingHeading()
-        manager.stopUpdatingLocation()
-        running = false
-        heading = nil
-    }
-
-    public func locationManager(_ manager: CLLocationManager, didUpdateHeading newHeading: CLHeading) {
-        heading = newHeading.trueHeading >= 0 ? newHeading.trueHeading : newHeading.magneticHeading
-    }
-
-    public func locationManagerShouldDisplayHeadingCalibration(_ manager: CLLocationManager) -> Bool { false }
-}
-
-// MARK: - Audio preview
-
-public final class AudioService: NSObject, ObservableObject, AVAudioPlayerDelegate {
-    @Published public var playingID: String? = nil
-    private var player: AVAudioPlayer?
-    private var tonePlayer: AVAudioPlayer?
 
     public func toggle(muezzinID: String, kind: String = "t2") {
         if playingID == muezzinID { stop(); return }
