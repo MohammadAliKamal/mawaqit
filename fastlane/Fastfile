@@ -101,7 +101,6 @@ platform :ios do
         project: PROJECT,
         scheme: "Mawaqit",
         export_method: "app-store",
-        export_options: { testFlightInternalTestingOnly: true },
         clean: true,
         output_directory: "build",
         output_name: "Mawaqit.ipa"
