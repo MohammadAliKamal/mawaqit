@@ -20,11 +20,7 @@ struct TimesView: View {
         let day = Core.day(offset: dayOffset, settings: s, loc: loc, now: now)
         let prev = Core.day(offset: dayOffset - 1, settings: s, loc: loc, now: now)
         let nextDay = Core.day(offset: dayOffset + 1, settings: s, loc: loc, now: now)
-        var events: [(Prayer, Date, Core.Day)] = []
-        for d in [prev, day, nextDay] {
-            for p in Prayer.allCases { if let t = d.times[p] { events.append((p, t, d)) } }
-        }
-        events.sort { $0.1 < $1.1 }
+        let events = Self.sortedEvents([prev, day, nextDay])
         let current = events.last { $0.1 <= now }
         let next = events.first { $0.1 > now }
         let total = 4 + Prayer.allCases.count
@@ -99,6 +95,23 @@ struct TimesView: View {
         .onReceive(timer) { now = $0 }
     }
 
+    private static func sortedEvents(_ days: [Core.Day]) -> [(Prayer, Date, Core.Day)] {
+        var events: [(Prayer, Date, Core.Day)] = []
+        for d in days {
+            for p in Prayer.allCases { if let t = d.times[p] { events.append((p, t, d)) } }
+        }
+        return events.sorted { $0.1 < $1.1 }
+    }
+
+    private func tagText(prayer: Prayer, day: Core.Day,
+                         current: (Prayer, Date, Core.Day)?,
+                         next: (Prayer, Date, Core.Day)?) -> String {
+        guard dayOffset == 0 else { return "" }
+        if next?.0 == prayer && next?.2.day == day.day { return arabic ? "القادمة" : "Next" }
+        if current?.0 == prayer && current?.2.day == day.day { return arabic ? "الحالية" : "Current" }
+        return ""
+    }
+
     private func dayLabel(_ day: Core.Day) -> String {
         if dayOffset == 0 { return arabic ? "اليوم" : "Today" }
         if dayOffset == 1 { return arabic ? "غدا" : "Tomorrow" }
@@ -113,11 +126,7 @@ struct TimesView: View {
         let timeText = day.times[prayer].map {
             Core.formatTime($0, timeZone: loc.timeZone, arabic: arabic, hour12: s.hour12)
         } ?? "--"
-        var tag = ""
-        if dayOffset == 0 {
-            if next?.0 == prayer && next?.2.day == day.day { tag = arabic ? "القادمة" : "Next" }
-            else if current?.0 == prayer && current?.2.day == day.day { tag = arabic ? "الحالية" : "Current" }
-        }
+        let tag = tagText(prayer: prayer, day: day, current: current, next: next)
         let label = tag.isEmpty ? "\(name) \(timeText)" : "\(name) \(timeText) \(tag)"
         if prayer == .sunrise {
             HStack {
