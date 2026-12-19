@@ -512,6 +512,51 @@ function voRestore(el) {
 function voApply() { if (L() === 'ar') { voEnsureStyle(); voReverse(document.body); } }
 function voSync() { if (L() === 'ar') voApply(); else voRestore(document.body); }
 
+/* ---------- VoiceOver end-of-page wall (build 36) ----------
+   In WKWebView, swiping past the last element wraps VoiceOver back to the
+   first element of the page instead of stopping. The owner wants a wall:
+   after the last word it must stop, not continue to the first.
+   Two visually hidden, focusable sentinels sit at the logical start and
+   end of the body («بداية الصفحة» / «نهاية الصفحة»), so they are the
+   first/last stops on every page (hidden panels and the aria-hidden tab
+   bar on inner pages drop out of the tree, the sentinels do not).
+   VoiceOver landing on a focusable element fires focusin; if focus wraps
+   from one sentinel straight to the other, we send it back to the
+   sentinel it came from, so repeated swipes stay at the wall and keep
+   announcing «نهاية الصفحة» (or «بداية الصفحة» going backwards).
+   Arabic DOM reversal moves the sentinels with everything else, so the
+   logical order and the swipe-left-advance sequence are unchanged. */
+var voWallLast = null, voWallAt = 0, voWallBounce = false;
+function voWallLabels() {
+  var ar = L() === 'ar';
+  var a = document.getElementById('vo-wall-start'), b = document.getElementById('vo-wall-end');
+  if (a) { a.textContent = ar ? 'بداية الصفحة' : 'Start of page'; a.setAttribute('aria-label', a.textContent); }
+  if (b) { b.textContent = ar ? 'نهاية الصفحة' : 'End of page'; b.setAttribute('aria-label', b.textContent); }
+}
+(function voWallInit() {
+  function mk(id) {
+    var d = document.createElement('div');
+    d.id = id; d.className = 'sr'; d.setAttribute('tabindex', '0'); d.setAttribute('role', 'note');
+    return d;
+  }
+  document.body.insertBefore(mk('vo-wall-start'), document.body.firstChild);
+  document.body.appendChild(mk('vo-wall-end'));
+  voWallLabels();
+  document.addEventListener('focusin', function (e) {
+    var id = e.target && e.target.id;
+    if (id !== 'vo-wall-start' && id !== 'vo-wall-end') { voWallLast = null; return; }
+    var now = Date.now();
+    if (voWallBounce) { voWallBounce = false; voWallLast = id; voWallAt = now; return; }
+    if (voWallLast && voWallLast !== id && now - voWallAt < 2500) {
+      var back = document.getElementById(voWallLast);
+      voWallBounce = true; voWallLast = back.id; voWallAt = now;
+      setTimeout(function () { try { back.focus({ preventScroll: true }); } catch (err) { back.focus(); } }, 0);
+      return;
+    }
+    voWallLast = id; voWallAt = now;
+  }, true);
+})();
+
 /* ---------- main render ---------- */
 var dayOffset = 0, settleTimer = null, building = false;
 function pad() {}
@@ -522,7 +567,7 @@ function renderStatic() {
     try { NA.setLang(lg); nativeLanguage = lg; } catch (e) {}
   }
   document.documentElement.classList.toggle('ios-ar-device', IOS && window.__mqArabicDevice === true && lg === 'ar');
-  document.title = t('app'); $('#appTitle').textContent = t('app');
+  document.title = t('app'); $('#appTitle').textContent = t('app'); voWallLabels();
   $('#lb-times').textContent = t('t_times'); $('#lb-qibla').textContent = t('t_qibla'); $('#lb-settings').textContent = t('t_settings');
   $('#todayBtn').textContent = t('backToday');
   $('#carousel').setAttribute('dir', lg === 'ar' ? 'rtl' : 'ltr');
