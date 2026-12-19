@@ -119,6 +119,44 @@ public enum Core {
         return arabic ? arabicDigits(raw) : raw
     }
 
+    /// Duration in words for VoiceOver, e.g. عشر ساعات وثلاث وأربعون دقيقة وتسع ثوانٍ.
+    public static func spokenDuration(_ seconds: TimeInterval, arabic: Bool, includeHours: Bool = true) -> String {
+        let total = max(0, Int(seconds.rounded()))
+        let h = total / 3600, m = (total % 3600) / 60, s = total % 60
+        if !arabic {
+            var parts: [String] = []
+            if includeHours && h > 0 { parts.append("\(h) hour\(h == 1 ? "" : "s")") }
+            if m > 0 { parts.append("\(m) minute\(m == 1 ? "" : "s")") }
+            if s > 0 || parts.isEmpty { parts.append("\(s) second\(s == 1 ? "" : "s")") }
+            return parts.joined(separator: ", ")
+        }
+        var parts: [String] = []
+        if includeHours && h > 0 { parts.append(arabicUnit(h, one: "ساعة واحدة", two: "ساعتان", few: "ساعات", many: "ساعة")) }
+        if m > 0 { parts.append(arabicUnit(m, one: "دقيقة واحدة", two: "دقيقتان", few: "دقائق", many: "دقيقة")) }
+        if s > 0 || parts.isEmpty { parts.append(arabicUnit(s, one: "ثانية واحدة", two: "ثانيتان", few: "ثوانٍ", many: "ثانية")) }
+        return parts.joined(separator: " و")
+    }
+
+    private static func arabicUnit(_ n: Int, one: String, two: String, few: String, many: String) -> String {
+        if n == 0 { return "صفر \(many)" }
+        if n == 1 { return one }
+        if n == 2 { return two }
+        if n <= 10 { return "\(arabicWord(n)) \(few)" }
+        return "\(arabicWord(n)) \(many)"
+    }
+
+    private static func arabicWord(_ n: Int) -> String {
+        let ones = ["صفر", "واحدة", "اثنتان", "ثلاث", "أربع", "خمس", "ست", "سبع", "ثماني", "تسع", "عشر"]
+        if n <= 10 { return ones[n] }
+        if n == 11 { return "إحدى عشرة" }
+        if n == 12 { return "اثنتا عشرة" }
+        if n < 20 { return "\(ones[n - 10]) عشرة" }
+        let tens = [20: "عشرون", 30: "ثلاثون", 40: "أربعون", 50: "خمسون"]
+        let t = (n / 10) * 10, r = n % 10
+        if r == 0 { return tens[t] ?? "\(n)" }
+        return "\(ones[r]) و\(tens[t] ?? "")"
+    }
+
     public static func arabicDigits(_ s: String) -> String {
         let map: [Character: Character] = ["0": "٠", "1": "١", "2": "٢", "3": "٣", "4": "٤",
                                            "5": "٥", "6": "٦", "7": "٧", "8": "٨", "9": "٩", ".": "٫"]

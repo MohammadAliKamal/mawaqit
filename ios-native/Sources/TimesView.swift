@@ -34,21 +34,25 @@ struct TimesView: View {
                         .voOrder(0, of: total, arabic: arabic)
                     if let next = next {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(arabic
-                                 ? "الصلاة القادمة: \(Core.prayerName(next.0, arabic: true, day: next.2)) الساعة \(Core.formatTime(next.1, timeZone: loc.timeZone, arabic: true, hour12: s.hour12))"
-                                 : "Next: \(Core.prayerName(next.0, arabic: false, day: next.2)) at \(Core.formatTime(next.1, timeZone: loc.timeZone, arabic: false, hour12: s.hour12))")
+                            Text(arabic ? "الباقي على الأذان" : "Time remaining until adhan")
+                                .font(.headline)
                             Text(Core.durationString(next.1.timeIntervalSince(now), arabic: arabic))
                                 .font(.largeTitle.monospacedDigit())
-                                .accessibilityLabel(arabic ? "باقي \(Core.durationString(next.1.timeIntervalSince(now), arabic: true))"
-                                                           : "\(Core.durationString(next.1.timeIntervalSince(now), arabic: false)) remaining")
                         }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(arabic
+                            ? "الباقي على الأذان \(Core.spokenDuration(next.1.timeIntervalSince(now), arabic: true))"
+                            : "Time remaining until adhan: \(Core.spokenDuration(next.1.timeIntervalSince(now), arabic: false))")
                         .voOrder(1, of: total, arabic: arabic)
                     }
-                    if let current = current {
+                    if let current = current, now.timeIntervalSince(current.1) < 1800 {
                         Text(arabic
-                             ? "أذان \(Core.prayerName(current.0, arabic: true, day: current.2)) الساعة \(Core.formatTime(current.1, timeZone: loc.timeZone, arabic: true, hour12: s.hour12))، مضت \(Core.durationString(now.timeIntervalSince(current.1), arabic: true))"
-                             : "\(Core.prayerName(current.0, arabic: false, day: current.2)) adhan at \(Core.formatTime(current.1, timeZone: loc.timeZone, arabic: false, hour12: s.hour12)), \(Core.durationString(now.timeIntervalSince(current.1), arabic: false)) ago")
+                             ? "مضى على الأذان \(Core.durationString(now.timeIntervalSince(current.1), arabic: true))"
+                             : "Time since adhan \(Core.durationString(now.timeIntervalSince(current.1), arabic: false))")
                             .font(.subheadline)
+                            .accessibilityLabel(arabic
+                                ? "مضى على الأذان \(Core.spokenDuration(now.timeIntervalSince(current.1), arabic: true, includeHours: false))"
+                                : "Time since adhan: \(Core.spokenDuration(now.timeIntervalSince(current.1), arabic: false, includeHours: false))")
                             .voOrder(2, of: total, arabic: arabic)
                     }
                     VStack(alignment: .leading, spacing: 2) {
