@@ -1,0 +1,189 @@
+// Core.swift — shared model helpers: resolved location, day times,
+// muezzin catalogue, localized names/formatting, VoiceOver order helper.
+import Foundation
+import SwiftUI
+
+public struct ResolvedLocation {
+    public var lat: Double; public var lon: Double
+    public var timeZone: TimeZone; public var nameAr: String; public var nameEn: String
+    public func name(arabic: Bool) -> String { arabic ? nameAr : nameEn }
+}
+
+public enum Core {
+    public static func resolve(_ s: AppSettings) -> ResolvedLocation {
+        switch s.locMode {
+        case "city":
+            let c = allCities.first { $0.id == s.city } ?? allCities[0]
+            return ResolvedLocation(lat: c.lat, lon: c.lon, timeZone: c.timeZone, nameAr: c.nameAr, nameEn: c.nameEn)
+        case "coords":
+            let fallback = String(format: "%.2f, %.2f", s.lat, s.lon)
+            let name = s.place.isEmpty ? fallback : s.place
+            return ResolvedLocation(lat: s.lat, lon: s.lon, timeZone: .current, nameAr: name, nameEn: name)
+        default:
+            if let last = s.lastLoc {
+                return ResolvedLocation(lat: last.lat, lon: last.lon, timeZone: .current,
+                                        nameAr: last.nameAr.isEmpty ? "موقعي" : last.nameAr,
+                                        nameEn: last.nameEn.isEmpty ? "My location" : last.nameEn)
+            }
+            let c = allCities[0]
+            return ResolvedLocation(lat: c.lat, lon: c.lon, timeZone: c.timeZone, nameAr: c.nameAr, nameEn: c.nameEn)
+        }
+    }
+
+    public struct Day {
+        public var year: Int; public var month: Int; public var day: Int
+        public var times: [Prayer: Date]; public var timeZone: TimeZone
+        public var date: Date {
+            var cal = Calendar(identifier: .gregorian); cal.timeZone = timeZone
+            return cal.date(from: DateComponents(year: year, month: month, day: day)) ?? Date()
+        }
+    }
+
+    public static func day(offset: Int, settings s: AppSettings, loc: ResolvedLocation, now: Date = Date()) -> Day {
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = loc.timeZone
+        let base = cal.date(byAdding: .day, value: offset, to: now) ?? now
+        let c = cal.dateComponents([.year, .month, .day], from: base)
+        let y = c.year!, m = c.month!, d = c.day!
+        var utc = Calendar(identifier: .gregorian); utc.timeZone = TimeZone(secondsFromGMT: 0)!
+        let noonUTC = utc.date(from: DateComponents(year: y, month: m, day: d, hour: 12))!
+        let hijri = Calendar(identifier: .islamicUmmAlQura)
+        let isRamadan = hijri.component(.month, from: noonUTC) == 9
+        let p = PrayerCalc.params(method: s.method, asrFactor: s.asr == 2 ? 2 : 1,
+                                  lat: loc.lat, lon: loc.lon, isRamadan: isRamadan, custom: s.custom)
+        let times = PrayerCalc.compute(year: y, month: m, day: d, lat: loc.lat, lon: loc.lon,
+                                       params: p, offsets: s.offsetMap)
+        return Day(year: y, month: m, day: d, times: times, timeZone: loc.timeZone)
+    }
+
+    public static func prayerName(_ p: Prayer, arabic: Bool, day: Day? = nil) -> String {
+        if p == .dhuhr, let day = day {
+            var utc = Calendar(identifier: .gregorian); utc.timeZone = TimeZone(secondsFromGMT: 0)!
+            let date = utc.date(from: DateComponents(year: day.year, month: day.month, day: day.day, hour: 12))!
+            if utc.component(.weekday, from: date) == 6 { return arabic ? "الجمعة" : "Jumu'ah" }
+        }
+        switch p {
+        case .fajr: return arabic ? "الفجر" : "Fajr"
+        case .sunrise: return arabic ? "الشروق" : "Shurooq (sunrise)"
+        case .dhuhr: return arabic ? "الظهر" : "Dhuhr"
+        case .asr: return arabic ? "العصر" : "Asr"
+        case .maghrib: return arabic ? "المغرب" : "Maghrib"
+        case .isha: return arabic ? "العشاء" : "Isha"
+        }
+    }
+
+    public static func formatTime(_ date: Date, timeZone: TimeZone, arabic: Bool, hour12: Bool) -> String {
+        let f = DateFormatter()
+        f.timeZone = timeZone
+        f.locale = Locale(identifier: arabic ? "ar-u-nu-arab" : "en_US")
+        f.dateFormat = hour12 ? "h:mm a" : "HH:mm"
+        return f.string(from: date)
+    }
+
+    public static func gregorianString(_ day: Day, arabic: Bool) -> String {
+        let f = DateFormatter()
+        f.timeZone = day.timeZone
+        f.locale = Locale(identifier: arabic ? "ar-u-nu-arab" : "en_US")
+        f.dateFormat = "EEEE, d MMMM yyyy"
+        return f.string(from: day.date)
+    }
+
+    public static func hijriString(_ day: Day, arabic: Bool, adj: Int) -> String {
+        let date = Calendar.current.date(byAdding: .day, value: adj, to: day.date) ?? day.date
+        let f = DateFormatter()
+        f.calendar = Calendar(identifier: .islamicUmmAlQura)
+        f.timeZone = day.timeZone
+        f.locale = Locale(identifier: arabic ? "ar-u-nu-arab" : "en_US")
+        f.dateFormat = "d MMMM yyyy"
+        return f.string(from: date) + (arabic ? " هـ" : " AH")
+    }
+
+    public static func durationString(_ seconds: TimeInterval, arabic: Bool) -> String {
+        let total = max(0, Int(seconds.rounded()))
+        let h = total / 3600, m = (total % 3600) / 60, s = total % 60
+        let raw = String(format: "%d:%02d:%02d", h, m, s)
+        return arabic ? arabicDigits(raw) : raw
+    }
+
+    public static func arabicDigits(_ s: String) -> String {
+        let map: [Character: Character] = ["0": "٠", "1": "١", "2": "٢", "3": "٣", "4": "٤",
+                                           "5": "٥", "6": "٦", "7": "٧", "8": "٨", "9": "٩", ".": "٫"]
+        return String(s.map { map[$0] ?? $0 })
+    }
+}
+
+public struct Muezzin: Identifiable, Hashable {
+    public let id: String; public let nameAr: String; public let nameEn: String
+    public func name(arabic: Bool) -> String { arabic ? nameAr : nameEn }
+}
+
+public enum Muezzins {
+    public static let all: [Muezzin] = [
+        Muezzin(id: "haram", nameAr: "أذان الحرم المكي", nameEn: "Masjid al-Haram adhan (Makkah)"),
+        Muezzin(id: "haram_fajr", nameAr: "أذان الحرم المكي (الفجر)", nameEn: "Masjid al-Haram adhan (Fajr)"),
+        Muezzin(id: "madani", nameAr: "أذان المسجد النبوي", nameEn: "Masjid an-Nabawi adhan (Madinah)"),
+        Muezzin(id: "madani_fajr", nameAr: "أذان المسجد النبوي (الفجر)", nameEn: "Masjid an-Nabawi adhan (Fajr)"),
+        Muezzin(id: "abdulbasit", nameAr: "عبد الباسط عبد الصمد", nameEn: "Abdul Basit Abdus Samad"),
+        Muezzin(id: "abdulbasit_fajr", nameAr: "عبد الباسط عبد الصمد (أذان الفجر)", nameEn: "Abdul Basit Abdus Samad (Fajr)"),
+        Muezzin(id: "ali_mulla", nameAr: "علي ملا (أذان مكة)", nameEn: "Ali Mulla (Makkah adhan)"),
+        Muezzin(id: "minshawi", nameAr: "محمد صديق المنشاوي", nameEn: "Mohamed Siddiq El-Minshawi"),
+        Muezzin(id: "afasy", nameAr: "مشاري العفاسي", nameEn: "Mishary Alafasy"),
+        Muezzin(id: "afasy_fajr", nameAr: "مشاري العفاسي (أذان الفجر)", nameEn: "Mishary Alafasy (Fajr adhan)"),
+        Muezzin(id: "zahrani", nameAr: "منصور الزهراني", nameEn: "Mansour Al-Zahrani"),
+        Muezzin(id: "qatami", nameAr: "ناصر القطامي", nameEn: "Nasser Al-Qatami"),
+        Muezzin(id: "filkawi", nameAr: "ياسر الفيلكاوي", nameEn: "Yasser Al-Filkawi"),
+        Muezzin(id: "azeez", nameAr: "عاقب عزيز", nameEn: "Aaqib Azeez"),
+        Muezzin(id: "cc0adhan", nameAr: "أذان هادئ (تسجيل حر)", nameEn: "Calm adhan (free recording)"),
+    ]
+    public static let noT4: Set<String> = ["afasy", "afasy_fajr"]
+
+    public static func forPrayer(_ p: Prayer, settings s: AppSettings) -> String {
+        var id = s.muezzinBy[p.rawValue]
+        if id == nil || id == "default" {
+            id = (p == .fajr && s.muezzinFajr != "same") ? s.muezzinFajr : s.muezzin
+        }
+        if !all.contains(where: { $0.id == id }) { id = "afasy" }
+        return id!
+    }
+
+    /// Notification sound file key (takbir only), mirroring web nativeSound().
+    public static func notificationSound(prayer p: Prayer, settings s: AppSettings) -> String? {
+        switch s.alertSound {
+        case "t4", "t2":
+            if p == .sunrise { return "adhan_short" }
+            var kind = s.alertSound
+            let id = forPrayer(p, settings: s)
+            if kind == "t4" && noT4.contains(id) { kind = "t2" }
+            return "\(id)_\(kind)_v3"
+        case "takbeer": return "takbeer"
+        case "beep": return "beep"
+        default: return nil
+        }
+    }
+}
+
+/// VoiceOver order helper.
+///
+/// User criteria: Arabic swipe-left (right-to-left gesture) advances to the
+/// next logical element, English swipe-right advances, two-finger read-all
+/// logical top-down, stop at the last element with no wrap, no sentinels.
+///
+/// iOS gives one accessibility order for swipe navigation and read-all, and
+/// the swipe-right gesture always means "next in accessibility order".
+/// In Arabic we therefore reverse the accessibility order with
+/// accessibilitySortPriority: swipe-left then moves to the next *logical*
+/// element and swipe-right goes back. The known tradeoff (same as the web
+/// build) is that two-finger read-all may start from the end in Arabic;
+/// whether native read-all follows sortPriority or visual order must be
+/// validated on the user's device — it cannot be verified off-device.
+/// English keeps natural logical order (swipe-right advances, read-all
+/// top-down). Native lists stop at the last element without wrapping.
+public extension View {
+    /// Logical position `index` of `total` on the screen. In Arabic the
+    /// accessibility sequence is reversed so swipe-left advances logically;
+    /// in English the sequence is logical so swipe-right advances. Both use
+    /// descending priority for earlier logical items within their sequence:
+    /// Arabic sequence is reverse-logical, so priority is ascending index.
+    func voOrder(_ index: Int, of total: Int, arabic: Bool) -> some View {
+        accessibilitySortPriority(arabic ? Double(index + 1) : Double(total - index))
+    }
+}

@@ -1,16 +1,9 @@
-// TimesView.swift — core screen skeleton: city, countdown, day list.
-// VoiceOver notes (user requirements carried from the web version):
-//  * Arabic: swipe LEFT advances to next element, swipe RIGHT goes back.
-//    In native SwiftUI, VoiceOver order follows view order and the system
-//    gesture mapping cannot be inverted per-app. Strategy in PLAN.md:
-//    keep logical order; validate on device whether native RTL behaviour
-//    already matches the user's expectation, else apply
-//    .accessibilitySortPriority reversal in Arabic only (same tradeoff as
-//    web: read-all then starts from the end).
-//  * End of page must stop like a wall (no wrap to first element):
-//    native lists already stop; verify on device, no sentinel needed.
-//  * Day change: one-finger swipe RTL = previous day, LTR = next day;
-//    VoiceOver three-finger same directions (.accessibilityScrollAction).
+// TimesView.swift — native prayer times screen.
+// VoiceOver: Arabic swipe-left advances logically (reversed accessibility
+// order via voOrder), English swipe-right advances, native list stops at
+// the last element without wrapping, no بداية/نهاية الصفحة sentinels.
+// Day change: one-finger swipe right-to-left = previous day, left-to-right
+// = next day; VoiceOver three-finger scroll uses the same directions.
 import SwiftUI
 
 struct TimesView: View {
@@ -19,75 +12,206 @@ struct TimesView: View {
     @State private var now = Date()
     private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
-    private var city: City { allCities.first { $0.id == store.settings.city } ?? allCities[0] }
-    private var isArabic: Bool { store.settings.lang == "ar" || (store.settings.lang == "auto" && Locale.current.language.languageCode?.identifier == "ar") }
-
-    private func times(for offset: Int) -> [Prayer: Date] {
-        let s = store.settings
-        let date = Calendar.current.date(byAdding: .day, value: offset, to: now)!
-        let hijri = Calendar(identifier: .islamicUmmAlQura)
-        let isRamadan = hijri.component(.month, from: date) == 9
-        let p = PrayerCalc.params(method: s.method, asrFactor: Double(s.asr),
-                                  lat: city.lat, lon: city.lon, isRamadan: isRamadan, custom: s.custom)
-        return PrayerCalc.compute(date: date, timeZone: city.timeZone,
-                                  lat: city.lat, lon: city.lon, params: p, offsets: s.offsetMap)
-    }
-
-    private func name(_ prayer: Prayer) -> String {
-        let ar: [Prayer: String] = [.fajr: "الفجر", .sunrise: "الشروق", .dhuhr: "الظهر",
-                                    .asr: "العصر", .maghrib: "المغرب", .isha: "العشاء"]
-        let en: [Prayer: String] = [.fajr: "Fajr", .sunrise: "Sunrise", .dhuhr: "Dhuhr",
-                                    .asr: "Asr", .maghrib: "Maghrib", .isha: "Isha"]
-        // TODO: Friday Dhuhr -> Jumu'ah label, as in web pName().
-        return (isArabic ? ar : en)[prayer]!
-    }
+    private var s: AppSettings { store.settings }
+    private var arabic: Bool { s.isArabic }
+    private var loc: ResolvedLocation { Core.resolve(s) }
 
     var body: some View {
-        let today = times(for: dayOffset)
-        let next = Prayer.allCases.compactMap { p in today[p].map { (p, $0) } }
-            .first { $0.1 > now }
-        NavigationStack {
+        let day = Core.day(offset: dayOffset, settings: s, loc: loc, now: now)
+        let prev = Core.day(offset: dayOffset - 1, settings: s, loc: loc, now: now)
+        let nextDay = Core.day(offset: dayOffset + 1, settings: s, loc: loc, now: now)
+        var events: [(Prayer, Date, Core.Day)] = []
+        for d in [prev, day, nextDay] {
+            for p in Prayer.allCases { if let t = d.times[p] { events.append((p, t, d)) } }
+        }
+        events.sort { $0.1 < $1.1 }
+        let current = events.last { $0.1 <= now }
+        let next = events.first { $0.1 > now }
+        let total = 4 + Prayer.allCases.count
+
+        NavigationView {
             List {
                 Section {
-                    Text(isArabic ? city.nameAr : city.nameEn)
+                    Text(loc.name(arabic: arabic))
                         .font(.headline)
-                    if let next {
-                        Text("\(name(next.0)) — \(next.1, style: .time)")
-                        Text(next.1, style: .relative) // countdown placeholder; format h:mm:ss next pass
-                            .font(.largeTitle.monospacedDigit())
+                        .voOrder(0, of: total, arabic: arabic)
+                    if let next = next {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(arabic
+                                 ? "الصلاة القادمة: \(Core.prayerName(next.0, arabic: true, day: next.2)) الساعة \(Core.formatTime(next.1, timeZone: loc.timeZone, arabic: true, hour12: s.hour12))"
+                                 : "Next: \(Core.prayerName(next.0, arabic: false, day: next.2)) at \(Core.formatTime(next.1, timeZone: loc.timeZone, arabic: false, hour12: s.hour12))")
+                            Text(Core.durationString(next.1.timeIntervalSince(now), arabic: arabic))
+                                .font(.largeTitle.monospacedDigit())
+                                .accessibilityLabel(arabic ? "باقي \(Core.durationString(next.1.timeIntervalSince(now), arabic: true))"
+                                                           : "\(Core.durationString(next.1.timeIntervalSince(now), arabic: false)) remaining")
+                        }
+                        .voOrder(1, of: total, arabic: arabic)
+                    }
+                    if let current = current {
+                        Text(arabic
+                             ? "أذان \(Core.prayerName(current.0, arabic: true, day: current.2)) الساعة \(Core.formatTime(current.1, timeZone: loc.timeZone, arabic: true, hour12: s.hour12))، مضت \(Core.durationString(now.timeIntervalSince(current.1), arabic: true))"
+                             : "\(Core.prayerName(current.0, arabic: false, day: current.2)) adhan at \(Core.formatTime(current.1, timeZone: loc.timeZone, arabic: false, hour12: s.hour12)), \(Core.durationString(now.timeIntervalSince(current.1), arabic: false)) ago")
+                            .font(.subheadline)
+                            .voOrder(2, of: total, arabic: arabic)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(dayLabel(day))
+                        Text(Core.gregorianString(day, arabic: arabic))
+                        Text(Core.hijriString(day, arabic: arabic, adj: s.hijriAdj))
+                    }
+                    .font(.subheadline)
+                    .accessibilityElement(children: .combine)
+                    .voOrder(3, of: total, arabic: arabic)
+                }
+                Section {
+                    ForEach(Array(Prayer.allCases.enumerated()), id: \.element) { idx, prayer in
+                        row(prayer: prayer, day: day, current: current, next: next)
+                            .voOrder(4 + idx, of: total, arabic: arabic)
                     }
                 }
                 Section {
-                    ForEach(Prayer.allCases, id: \.self) { prayer in
-                        HStack {
-                            Text(name(prayer))
-                            Spacer()
-                            if let t = today[prayer] {
-                                Text(t, format: .dateTime.hour().minute())
-                                    .monospacedDigit()
-                            }
+                    HStack {
+                        Button(arabic ? "اليوم السابق" : "Previous day") { dayOffset -= 1 }
+                        Spacer()
+                        if dayOffset != 0 {
+                            Button(arabic ? "العودة إلى اليوم" : "Back to today") { dayOffset = 0 }
                         }
-                        .accessibilityElement(children: .combine)
-                        // TODO: tap row -> per-prayer muezzin picker (web openMzPage).
+                        Spacer()
+                        Button(arabic ? "اليوم التالي" : "Next day") { dayOffset += 1 }
                     }
+                    .voOrder(total - 1, of: total, arabic: arabic)
                 }
             }
-            .navigationTitle(isArabic ? "المواقيت" : "Prayer Times")
+            .navigationTitle(arabic ? "المواقيت" : "Prayer Times")
             .gesture(DragGesture(minimumDistance: 40).onEnded { v in
-                // Arabic: right-to-left = previous day, left-to-right = next day.
-                let rtl = isArabic
-                if v.translation.width < 0 { dayOffset += rtl ? -1 : 1 }
-                else if v.translation.width > 0 { dayOffset += rtl ? 1 : -1 }
+                if v.translation.width < 0 { dayOffset -= 1 }       // right-to-left: previous day
+                else if v.translation.width > 0 { dayOffset += 1 }  // left-to-right: next day
             })
             .accessibilityScrollAction { edge in
-                // Three-finger VoiceOver swipe, same directions as one finger.
                 switch edge {
-                case .leading: dayOffset += isArabic ? 1 : -1
-                case .trailing: dayOffset += isArabic ? -1 : 1
+                case .leading: dayOffset += 1
+                case .trailing: dayOffset -= 1
                 default: break
                 }
             }
         }
+        .navigationViewStyle(.stack)
         .onReceive(timer) { now = $0 }
+    }
+
+    private func dayLabel(_ day: Core.Day) -> String {
+        if dayOffset == 0 { return arabic ? "اليوم" : "Today" }
+        if dayOffset == 1 { return arabic ? "غدا" : "Tomorrow" }
+        if dayOffset == -1 { return arabic ? "أمس" : "Yesterday" }
+        return Core.gregorianString(day, arabic: arabic)
+    }
+
+    @ViewBuilder
+    private func row(prayer: Prayer, day: Core.Day,
+                     current: (Prayer, Date, Core.Day)?, next: (Prayer, Date, Core.Day)?) -> some View {
+        let name = Core.prayerName(prayer, arabic: arabic, day: day)
+        let timeText = day.times[prayer].map {
+            Core.formatTime($0, timeZone: loc.timeZone, arabic: arabic, hour12: s.hour12)
+        } ?? "--"
+        var tag = ""
+        if dayOffset == 0 {
+            if next?.0 == prayer && next?.2.day == day.day { tag = arabic ? "القادمة" : "Next" }
+            else if current?.0 == prayer && current?.2.day == day.day { tag = arabic ? "الحالية" : "Current" }
+        }
+        let label = tag.isEmpty ? "\(name) \(timeText)" : "\(name) \(timeText) \(tag)"
+        if prayer == .sunrise {
+            HStack {
+                Text(name); Spacer()
+                if !tag.isEmpty { Text(tag).font(.caption).foregroundColor(.secondary) }
+                Text(timeText).monospacedDigit()
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(label)
+        } else {
+            NavigationLink(destination: MuezzinPickerView(prayer: prayer)) {
+                HStack {
+                    Text(name); Spacer()
+                    if !tag.isEmpty { Text(tag).font(.caption).foregroundColor(.secondary) }
+                    Text(timeText).monospacedDigit()
+                }
+            }
+            .accessibilityLabel(label)
+            .accessibilityHint(arabic ? "لاختيار مؤذن هذه الصلاة" : "Choose the muezzin for this prayer")
+        }
+    }
+}
+
+/// Per-prayer muezzin picker (also reused for general/Fajr selection).
+struct MuezzinPickerView: View {
+    @EnvironmentObject var store: SettingsStore
+    @EnvironmentObject var audio: AudioService
+    var prayer: Prayer? = nil       // nil = general muezzin
+    var fajrOnly: Bool = false
+    private var arabic: Bool { store.settings.isArabic }
+
+    private var selectedID: String {
+        if let prayer = prayer {
+            return store.settings.muezzinBy[prayer.rawValue] ?? "default"
+        }
+        return fajrOnly ? store.settings.muezzinFajr : store.settings.muezzin
+    }
+
+    private func select(_ id: String) {
+        if let prayer = prayer {
+            store.settings.muezzinBy[prayer.rawValue] = id
+        } else if fajrOnly {
+            store.settings.muezzinFajr = id
+        } else {
+            store.settings.muezzin = id
+        }
+    }
+
+    var body: some View {
+        let options: [(String, String)] =
+            (prayer != nil ? [("default", arabic ? "المؤذن العام (الافتراضي)" : "General muezzin (default)")]
+             : fajrOnly ? [("same", arabic ? "نفس المؤذن" : "Same muezzin")] : [])
+            + Muezzins.all.map { ($0.id, $0.name(arabic: arabic)) }
+        List {
+            ForEach(Array(options.enumerated()), id: \.element.0) { idx, option in
+                HStack {
+                    Button {
+                        select(option.0)
+                    } label: {
+                        HStack {
+                            Text(option.1)
+                            Spacer()
+                            if selectedID == option.0 {
+                                Image(systemName: "checkmark")
+                                    .accessibilityLabel(arabic ? "تم الاختيار" : "Selected")
+                            }
+                        }
+                    }
+                    .accessibilityLabel(option.1 + (selectedID == option.0 ? (arabic ? "، تم الاختيار" : ", selected") : ""))
+                    if option.0 != "default" && option.0 != "same" {
+                        Button {
+                            audio.toggle(muezzinID: option.0, kind: store.settings.alertSound == "t2" ? "t2" : "t4")
+                        } label: {
+                            Image(systemName: audio.playingID == option.0 ? "stop.fill" : "play.fill")
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel((audio.playingID == option.0
+                                             ? (arabic ? "إيقاف" : "Stop")
+                                             : (arabic ? "تشغيل" : "Play")) + " \(option.1)")
+                    }
+                }
+                .voOrder(idx, of: options.count, arabic: arabic)
+            }
+        }
+        .navigationTitle(title)
+        .onDisappear { audio.stop() }
+    }
+
+    private var title: String {
+        if let prayer = prayer {
+            let name = Core.prayerName(prayer, arabic: arabic)
+            return arabic ? "مؤذن \(name)" : "Muezzin for \(name)"
+        }
+        if fajrOnly { return arabic ? "مؤذن الفجر" : "Fajr muezzin" }
+        return arabic ? "صوت المؤذن" : "Muezzin voice"
     }
 }

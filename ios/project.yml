@@ -8,7 +8,11 @@ targets:
     platform: iOS
     deploymentTarget: "15.0"
     sources:
-      - path: Sources
+      # Native SwiftUI app (build 39). The web shell sources in ios/Sources
+      # stay in the repo but are no longer compiled.
+      - path: ../ios-native/Sources
+      # Web assets stay bundled for the one-time settings migration
+      # (localStorage read) and muezzin preview MP3s under Web/audio/m.
       - path: Web
         type: folder
         buildPhase: resources
@@ -19,6 +23,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.mohammadalikamal.mawaqit
+        PRODUCT_MODULE_NAME: MawaqitNative
         CODE_SIGN_ENTITLEMENTS: Support/Mawaqit.entitlements
         TARGETED_DEVICE_FAMILY: "1,2"
         SWIFT_VERSION: "5.0"
@@ -35,7 +40,7 @@ targets:
         CFBundleName: Mawaqit
         CFBundleDisplayName: مواقيت الصلاة Q8
         CFBundleShortVersionString: "1.0.3"
-        CFBundleVersion: "37"
+        CFBundleVersion: "39"
         CFBundleDevelopmentRegion: ar
         NSLocationWhenInUseUsageDescription: يُستخدم الموقع لحساب المواقيت واتجاه القبلة
         NSMotionUsageDescription: يُستخدم حساس الحركة لبوصلة القبلة فقط
@@ -53,12 +58,30 @@ targets:
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
         UIApplicationSupportsIndirectInputEvents: true
+  MawaqitTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "15.0"
+    sources:
+      - path: ../ios-native/Tests
+    dependencies:
+      - target: Mawaqit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.mohammadalikamal.mawaqit.tests
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: YES
 schemes:
   Mawaqit:
     build:
       targets:
         Mawaqit: all
+        MawaqitTests: [test]
     run:
       config: Debug
+    test:
+      config: Debug
+      targets:
+        - MawaqitTests
     archive:
       config: Release

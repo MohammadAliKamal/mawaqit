@@ -229,4 +229,14 @@ public struct CustomParams: Codable, Equatable {
     public var ishaMode: Mode = .angle
     public var ishaVal: Double = 17.5
     public init() {}
+    enum CodingKeys: String, CodingKey { case fajr, shurooq, maghribMode, maghribVal, ishaMode, ishaVal }
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        fajr = try c.decodeIfPresent(Double.self, forKey: .fajr) ?? 18
+        shurooq = try c.decodeIfPresent(Double.self, forKey: .shurooq) ?? 0.833
+        maghribMode = try c.decodeIfPresent(Mode.self, forKey: .maghribMode) ?? .minutes
+        maghribVal = try c.decodeIfPresent(Double.self, forKey: .maghribVal) ?? 0
+        ishaMode = try c.decodeIfPresent(Mode.self, forKey: .ishaMode) ?? .angle
+        ishaVal = try c.decodeIfPresent(Double.self, forKey: .ishaVal) ?? 17.5
+    }
 }
