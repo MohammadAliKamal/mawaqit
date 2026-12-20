@@ -129,6 +129,63 @@ public enum Core {
         return arabic ? arabicDigits(raw) : raw
     }
 
+    /// Spoken duration in words for VoiceOver, so ٢٢:٥٣ is read as
+    /// «اثنتان وعشرون دقيقة وثلاث وخمسون ثانية», not as a clock time.
+    /// Zero parts are omitted.
+    public static func durationWords(_ seconds: TimeInterval, arabic: Bool) -> String {
+        let total = max(0, Int(seconds.rounded()))
+        let h = total / 3600, m = (total % 3600) / 60, s = total % 60
+        if arabic {
+            var parts: [String] = []
+            if h > 0 { parts.append(arabicUnit(h, one: "ساعة واحدة", two: "ساعتان", few: "ساعات", many: "ساعة")) }
+            if m > 0 { parts.append(arabicUnit(m, one: "دقيقة واحدة", two: "دقيقتان", few: "دقائق", many: "دقيقة")) }
+            if s > 0 { parts.append(arabicUnit(s, one: "ثانية واحدة", two: "ثانيتان", few: "ثوانٍ", many: "ثانية")) }
+            return parts.isEmpty ? "صفر ثانية" : parts.joined(separator: " و")
+        }
+        var parts: [String] = []
+        if h > 0 { parts.append("\(englishNumber(h)) \(h == 1 ? "hour" : "hours")") }
+        if m > 0 { parts.append("\(englishNumber(m)) \(m == 1 ? "minute" : "minutes")") }
+        if s > 0 { parts.append("\(englishNumber(s)) \(s == 1 ? "second" : "seconds")") }
+        return parts.isEmpty ? "zero seconds" : parts.joined(separator: " and ")
+    }
+
+    private static func arabicUnit(_ n: Int, one: String, two: String, few: String, many: String) -> String {
+        switch n {
+        case 1: return one
+        case 2: return two
+        case 3...10: return "\(arabicNumberFeminine(n)) \(few)"
+        default: return "\(arabicNumberFeminine(n)) \(many)"
+        }
+    }
+
+    /// Feminine Arabic number words (ساعة/دقيقة/ثانية are feminine), 1...59.
+    private static func arabicNumberFeminine(_ n: Int) -> String {
+        let ones = ["", "واحدة", "اثنتان", "ثلاث", "أربع", "خمس", "ست", "سبع", "ثماني", "تسع"]
+        let tens = ["", "عشرة", "عشرون", "ثلاثون", "أربعون", "خمسون"]
+        switch n {
+        case 1...9: return ones[n]
+        case 10: return "عشر"
+        case 11: return "إحدى عشرة"
+        case 12: return "اثنتا عشرة"
+        case 13...19: return "\(ones[n - 10]) عشرة"
+        default:
+            let t = tens[n / 10], o = n % 10
+            if o == 0 { return t }
+            let oneWord = o == 1 ? "إحدى" : ones[o]
+            return "\(oneWord) و\(t)"
+        }
+    }
+
+    private static func englishNumber(_ n: Int) -> String {
+        let ones = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+                    "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen",
+                    "seventeen", "eighteen", "nineteen"]
+        let tens = ["", "", "twenty", "thirty", "forty", "fifty"]
+        if n < 20 { return ones[n] }
+        let o = n % 10
+        return o == 0 ? tens[n / 10] : "\(tens[n / 10])-\(ones[o])"
+    }
+
     public static func arabicDigits(_ s: String) -> String {
         let map: [Character: Character] = ["0": "٠", "1": "١", "2": "٢", "3": "٣", "4": "٤",
                                            "5": "٥", "6": "٦", "7": "٧", "8": "٨", "9": "٩", ".": "٫"]

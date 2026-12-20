@@ -47,14 +47,29 @@ struct TimesView: View {
                             ? "مضى على الأذان \(Core.durationMMSS(now.timeIntervalSince(current.1), arabic: true))"
                             : "Time since adhan \(Core.durationMMSS(now.timeIntervalSince(current.1), arabic: false))"
                     }()
+                    // VoiceOver hears the duration in words («اثنتان
+                    // وعشرون دقيقة…»), not colon digits read as a clock
+                    // time; the visual text stays digits.
+                    let remainingSpoken = next.map {
+                        arabic ? "باقي على الأذان \(Core.durationWords($0.1.timeIntervalSince(now), arabic: true))"
+                               : "Time remaining until adhan \(Core.durationWords($0.1.timeIntervalSince(now), arabic: false))"
+                    }
+                    let elapsedSpoken: String? = {
+                        guard let current = current,
+                              now.timeIntervalSince(current.1) < 1800 else { return nil }
+                        return arabic
+                            ? "مضى على الأذان \(Core.durationWords(now.timeIntervalSince(current.1), arabic: true))"
+                            : "Time since adhan \(Core.durationWords(now.timeIntervalSince(current.1), arabic: false))"
+                    }()
                     let countdownText = elapsedText ?? remainingText ?? ""
+                    let countdownSpoken = elapsedSpoken ?? remainingSpoken ?? countdownText
                     if !countdownText.isEmpty {
                         Text(countdownText)
                             .font(.headline.monospacedDigit())
                             .lineLimit(1)
                             .minimumScaleFactor(0.6)
                             .accessibilityElement(children: .ignore)
-                            .accessibilityLabel(countdownText)
+                            .accessibilityLabel(countdownSpoken)
                             .voOrder(1, of: total, arabic: arabic)
                     }
                     VStack(alignment: .leading, spacing: 2) {
