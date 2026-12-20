@@ -112,10 +112,13 @@ public enum Core {
         return "\(c.day ?? 1) \(moEn[mo]) \(c.year ?? 0) AH"
     }
 
+    /// h:mm:ss when there are hours, otherwise mm:ss with no leading
+    /// zero hour (e.g. ١٥:٢٣) so VoiceOver does not read ٠ as midnight.
     public static func durationString(_ seconds: TimeInterval, arabic: Bool) -> String {
         let total = max(0, Int(seconds.rounded()))
         let h = total / 3600, m = (total % 3600) / 60, s = total % 60
-        let raw = String(format: "%d:%02d:%02d", h, m, s)
+        let raw = h > 0 ? String(format: "%d:%02d:%02d", h, m, s)
+                        : String(format: "%d:%02d", m, s)
         return arabic ? arabicDigits(raw) : raw
     }
 

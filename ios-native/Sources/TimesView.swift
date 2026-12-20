@@ -32,28 +32,30 @@ struct TimesView: View {
                     Text(loc.name(arabic: arabic))
                         .font(.headline)
                         .voOrder(0, of: total, arabic: arabic)
-                    if let next = next {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(arabic ? "باقي على الأذان" : "Time remaining until adhan")
-                                .font(.headline)
-                            Text(Core.durationString(next.1.timeIntervalSince(now), arabic: arabic))
-                                .font(.largeTitle.monospacedDigit())
-                        }
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(arabic
-                            ? "باقي على الأذان \(Core.durationString(next.1.timeIntervalSince(now), arabic: true))"
-                            : "Time remaining until adhan \(Core.durationString(next.1.timeIntervalSince(now), arabic: false))")
-                        .voOrder(1, of: total, arabic: arabic)
+                    // One line, one VoiceOver element: remaining and
+                    // elapsed together. Elapsed stays for 30 minutes.
+                    let remainingText = next.map {
+                        arabic ? "باقي على الأذان \(Core.durationString($0.1.timeIntervalSince(now), arabic: true))"
+                               : "Time remaining until adhan \(Core.durationString($0.1.timeIntervalSince(now), arabic: false))"
                     }
-                    if let current = current, now.timeIntervalSince(current.1) < 1800 {
-                        Text(arabic
-                             ? "مضى على الأذان \(Core.durationMMSS(now.timeIntervalSince(current.1), arabic: true))"
-                             : "Time since adhan \(Core.durationMMSS(now.timeIntervalSince(current.1), arabic: false))")
-                            .font(.subheadline)
-                            .accessibilityLabel(arabic
-                                ? "مضى على الأذان \(Core.durationMMSS(now.timeIntervalSince(current.1), arabic: true))"
-                                : "Time since adhan \(Core.durationMMSS(now.timeIntervalSince(current.1), arabic: false))")
-                            .voOrder(2, of: total, arabic: arabic)
+                    let elapsedText: String? = {
+                        guard let current = current,
+                              now.timeIntervalSince(current.1) < 1800 else { return nil }
+                        return arabic
+                            ? "مضى على الأذان \(Core.durationMMSS(now.timeIntervalSince(current.1), arabic: true))"
+                            : "Time since adhan \(Core.durationMMSS(now.timeIntervalSince(current.1), arabic: false))"
+                    }()
+                    let countdownText = [remainingText, elapsedText]
+                        .compactMap { $0 }
+                        .joined(separator: arabic ? "، " : ", ")
+                    if !countdownText.isEmpty {
+                        Text(countdownText)
+                            .font(.headline.monospacedDigit())
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(countdownText)
+                            .voOrder(1, of: total, arabic: arabic)
                     }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(dayLabel(day))
