@@ -39,8 +39,8 @@ targets:
       properties:
         CFBundleName: Mawaqit
         CFBundleDisplayName: مواقيت الصلاة Q8
-        CFBundleShortVersionString: "1.0.3"
-        CFBundleVersion: "44"
+        CFBundleShortVersionString: "1.0.4"
+        CFBundleVersion: "45"
         CFBundleDevelopmentRegion: ar
         NSLocationWhenInUseUsageDescription: يُستخدم الموقع لحساب المواقيت واتجاه القبلة
         NSMotionUsageDescription: يُستخدم حساس الحركة لبوصلة القبلة فقط
