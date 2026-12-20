@@ -32,8 +32,10 @@ struct TimesView: View {
                     Text(loc.name(arabic: arabic))
                         .font(.headline)
                         .voOrder(0, of: total, arabic: arabic)
-                    // One line, one VoiceOver element: remaining and
-                    // elapsed together. Elapsed stays for 30 minutes.
+                    // One line, one VoiceOver element, only one text:
+                    // before adhan «باقي على الأذان»; from the adhan for
+                    // 30 minutes only «مضى على الأذان» in its place; after
+                    // that back to remaining for the next prayer.
                     let remainingText = next.map {
                         arabic ? "باقي على الأذان \(Core.durationString($0.1.timeIntervalSince(now), arabic: true))"
                                : "Time remaining until adhan \(Core.durationString($0.1.timeIntervalSince(now), arabic: false))"
@@ -45,9 +47,7 @@ struct TimesView: View {
                             ? "مضى على الأذان \(Core.durationMMSS(now.timeIntervalSince(current.1), arabic: true))"
                             : "Time since adhan \(Core.durationMMSS(now.timeIntervalSince(current.1), arabic: false))"
                     }()
-                    let countdownText = [remainingText, elapsedText]
-                        .compactMap { $0 }
-                        .joined(separator: arabic ? "، " : ", ")
+                    let countdownText = elapsedText ?? remainingText ?? ""
                     if !countdownText.isEmpty {
                         Text(countdownText)
                             .font(.headline.monospacedDigit())
