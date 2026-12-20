@@ -52,6 +52,16 @@ final class PrayerCalcTests: XCTestCase {
                                    params: p, offsets: [.maghrib: 15])
         XCTAssertEqual(hhmm(t, tz: "Asia/Kuwait")[4], "17:10") // user's +15 Maghrib
     }
+    func testDurationNoLeadingZeroHour() {
+        // Under an hour: mm:ss only, no ٠: prefix (VoiceOver: midnight).
+        XCTAssertEqual(Core.durationString(15 * 60 + 23, arabic: true), "١٥:٢٣")
+        XCTAssertEqual(Core.durationString(15 * 60 + 23, arabic: false), "15:23")
+        XCTAssertEqual(Core.durationString(5 * 60 + 3, arabic: false), "5:03")
+        // An hour or more: h:mm:ss, hour without leading zero.
+        XCTAssertEqual(Core.durationString(3600 + 15 * 60 + 23, arabic: true), "١:١٥:٢٣")
+        XCTAssertEqual(Core.durationString(10 * 3600 + 43 * 60 + 45, arabic: false), "10:43:45")
+        XCTAssertEqual(Core.durationMMSS(13 * 60 + 51, arabic: true), "١٣:٥١")
+    }
     func testQiblaFromKuwaitCity() {
         XCTAssertEqual(PrayerCalc.qiblaBearing(lat: 29.3759, lon: 47.9774), 224.7, accuracy: 0.5)
     }
