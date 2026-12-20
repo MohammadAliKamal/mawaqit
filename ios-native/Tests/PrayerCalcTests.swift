@@ -62,6 +62,22 @@ final class PrayerCalcTests: XCTestCase {
         XCTAssertEqual(Core.durationString(10 * 3600 + 43 * 60 + 45, arabic: false), "10:43:45")
         XCTAssertEqual(Core.durationMMSS(13 * 60 + 51, arabic: true), "١٣:٥١")
     }
+    func testDurationWordsForVoiceOver() {
+        // ٢٢:٥٣ spoken as words, not a clock time.
+        XCTAssertEqual(Core.durationWords(22 * 60 + 53, arabic: true),
+                       "اثنتان وعشرون دقيقة وثلاث وخمسون ثانية")
+        XCTAssertEqual(Core.durationWords(22 * 60 + 53, arabic: false),
+                       "twenty-two minutes and fifty-three seconds")
+        // Singular / dual / few / zero parts omitted.
+        XCTAssertEqual(Core.durationWords(3600, arabic: true), "ساعة واحدة")
+        XCTAssertEqual(Core.durationWords(2 * 3600 + 2 * 60 + 2, arabic: true),
+                       "ساعتان ودقيقتان وثانيتان")
+        XCTAssertEqual(Core.durationWords(3 * 60 + 5, arabic: true), "ثلاث دقائق وخمس ثوانٍ")
+        XCTAssertEqual(Core.durationWords(10 * 3600 + 43 * 60 + 45, arabic: true),
+                       "عشر ساعات وثلاث وأربعون دقيقة وخمس وأربعون ثانية")
+        XCTAssertEqual(Core.durationWords(60, arabic: false), "one minute")
+        XCTAssertEqual(Core.durationWords(0, arabic: true), "صفر ثانية")
+    }
     func testQiblaFromKuwaitCity() {
         XCTAssertEqual(PrayerCalc.qiblaBearing(lat: 29.3759, lon: 47.9774), 224.7, accuracy: 0.5)
     }
