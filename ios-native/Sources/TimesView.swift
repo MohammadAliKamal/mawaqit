@@ -17,6 +17,15 @@ struct TimesView: View {
     private var arabic: Bool { s.isArabic }
     private var loc: ResolvedLocation { Core.resolve(s) }
 
+    /// Same swipe directions as before; only the state change is deferred
+    /// out of the accessibility scroll action (mutating the List while
+    /// VoiceOver is scrolling it crashed) and clamped to a safe range.
+    private func changeDay(by delta: Int) {
+        DispatchQueue.main.async {
+            dayOffset = Core.clampedDayOffset(dayOffset + delta)
+        }
+    }
+
     var body: some View {
         let day = Core.day(offset: dayOffset, settings: s, loc: loc, now: now)
         let prev = Core.day(offset: dayOffset - 1, settings: s, loc: loc, now: now)
@@ -24,7 +33,7 @@ struct TimesView: View {
         let events = Self.sortedEvents([prev, day, nextDay])
         let current = events.last { $0.1 <= now }
         let next = events.first { $0.1 > now }
-        let total = 4 + Prayer.allCases.count
+        let total = 5 + Prayer.allCases.count // + back-to-today slot (was duplicate of last row)
 
         NavigationView {
             List {
@@ -96,19 +105,23 @@ struct TimesView: View {
             }
             .navigationTitle(arabic ? "المواقيت" : "Prayer Times")
             .gesture(DragGesture(minimumDistance: 40).onEnded { v in
-                if v.translation.width < 0 { dayOffset -= 1 }       // right-to-left: previous day
-                else if v.translation.width > 0 { dayOffset += 1 }  // left-to-right: next day
+                if v.translation.width < 0 { changeDay(by: -1) }       // right-to-left: previous day
+                else if v.translation.width > 0 { changeDay(by: 1) }  // left-to-right: next day
             })
             .accessibilityScrollAction { edge in
                 switch edge {
-                case .leading: dayOffset += 1
-                case .trailing: dayOffset -= 1
+                case .leading: changeDay(by: 1)
+                case .trailing: changeDay(by: -1)
                 default: break
                 }
             }
         }
         .navigationViewStyle(.stack)
-        .onReceive(timer) { now = $0 }
+        // While browsing another day, stop the 1-second churn: rebuilding
+        // the list/accessibility tree every second during VoiceOver
+        // three-finger scrolling is what crashed the app. Countdown/tags
+        // only matter on today (dayOffset == 0).
+        .onReceive(timer) { if dayOffset == 0 { now = $0 } }
     }
 
     private static func sortedEvents(_ days: [Core.Day]) -> [(Prayer, Date, Core.Day)] {

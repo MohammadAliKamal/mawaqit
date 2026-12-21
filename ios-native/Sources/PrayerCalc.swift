@@ -137,14 +137,14 @@ public enum PrayerCalc {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = timeZone
         let c = cal.dateComponents([.year, .month, .day], from: date)
-        return compute(year: c.year!, month: c.month!, day: c.day!, lat: lat, lon: lon, params: p, offsets: offsets)
+        return compute(year: c.year ?? 2026, month: c.month ?? 1, day: c.day ?? 1, lat: lat, lon: lon, params: p, offsets: offsets)
     }
 
     public static func compute(year y: Int, month m: Int, day d: Int, lat: Double, lon: Double,
                                params p: CalcParams, offsets: [Prayer: Int] = [:]) -> [Prayer: Date] {
         var utc = Calendar(identifier: .gregorian)
-        utc.timeZone = TimeZone(secondsFromGMT: 0)!
-        let base = utc.date(from: DateComponents(year: y, month: m, day: d))!
+        utc.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
+        guard let base = utc.date(from: DateComponents(year: y, month: m, day: d)) else { return [:] }
         let J = base.timeIntervalSince1970 / 86400 + 2440587.5
 
         func noon(_ t: Double) -> Double { 12 - sunPos(jd: J + t / 24).eqt - lon / 15 }

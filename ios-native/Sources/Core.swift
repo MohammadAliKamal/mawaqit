@@ -39,13 +39,18 @@ public enum Core {
         }
     }
 
+    /// Safe browsing range for day swipes (about a year each way).
+    public static func clampedDayOffset(_ offset: Int) -> Int {
+        max(-366, min(366, offset))
+    }
+
     public static func day(offset: Int, settings s: AppSettings, loc: ResolvedLocation, now: Date = Date()) -> Day {
         var cal = Calendar(identifier: .gregorian); cal.timeZone = loc.timeZone
-        let base = cal.date(byAdding: .day, value: offset, to: now) ?? now
+        let base = cal.date(byAdding: .day, value: clampedDayOffset(offset), to: now) ?? now
         let c = cal.dateComponents([.year, .month, .day], from: base)
-        let y = c.year!, m = c.month!, d = c.day!
-        var utc = Calendar(identifier: .gregorian); utc.timeZone = TimeZone(secondsFromGMT: 0)!
-        let noonUTC = utc.date(from: DateComponents(year: y, month: m, day: d, hour: 12))!
+        let y = c.year ?? 2026, m = c.month ?? 1, d = c.day ?? 1
+        var utc = Calendar(identifier: .gregorian); utc.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
+        let noonUTC = utc.date(from: DateComponents(year: y, month: m, day: d, hour: 12)) ?? base
         let hijri = Calendar(identifier: .islamicUmmAlQura)
         let isRamadan = hijri.component(.month, from: noonUTC) == 9
         let p = PrayerCalc.params(method: s.method, asrFactor: s.asr == 2 ? 2 : 1,
@@ -57,8 +62,8 @@ public enum Core {
 
     public static func prayerName(_ p: Prayer, arabic: Bool, day: Day? = nil) -> String {
         if p == .dhuhr, let day = day {
-            var utc = Calendar(identifier: .gregorian); utc.timeZone = TimeZone(secondsFromGMT: 0)!
-            let date = utc.date(from: DateComponents(year: day.year, month: day.month, day: day.day, hour: 12))!
+            var utc = Calendar(identifier: .gregorian); utc.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
+            let date = utc.date(from: DateComponents(year: day.year, month: day.month, day: day.day, hour: 12)) ?? day.date
             if utc.component(.weekday, from: date) == 6 { return arabic ? "الجمعة" : "Jumu'ah" }
         }
         switch p {
@@ -96,7 +101,7 @@ public enum Core {
         let wdEn = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"]
         let moAr = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"]
         let moEn = ["January","February","March","April","May","June","July","August","September","October","November","December"]
-        let wd = (c.weekday ?? 1) - 1, mo = (c.month ?? 1) - 1
+        let wd = max(0, min(6, (c.weekday ?? 1) - 1)), mo = max(0, min(11, (c.month ?? 1) - 1))
         if arabic { return arabicDigits("\(wdAr[wd])، \(c.day ?? 1) \(moAr[mo]) \(c.year ?? 0)") }
         return "\(wdEn[wd]), \(c.day ?? 1) \(moEn[mo]) \(c.year ?? 0)"
     }
