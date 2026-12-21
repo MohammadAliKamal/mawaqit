@@ -78,6 +78,32 @@ final class PrayerCalcTests: XCTestCase {
         XCTAssertEqual(Core.durationWords(60, arabic: false), "one minute")
         XCTAssertEqual(Core.durationWords(0, arabic: true), "صفر ثانية")
     }
+    func testDurationWordsLargeHoursWhileBrowsingDays() {
+        // Build 47 crash: browsing future days put 60+ hours into the
+        // 1...59 word tables (Core.swift arabicNumberFeminine index).
+        // 3 days exactly, and 10 days + 5 hours, Arabic and English.
+        XCTAssertEqual(Core.durationWords(3 * 86400, arabic: true), "٣ أيام")
+        XCTAssertEqual(Core.durationWords(10 * 86400 + 5 * 3600, arabic: true),
+                       "١٠ أيام وخمس ساعات")
+        XCTAssertEqual(Core.durationWords(10 * 86400 + 5 * 3600, arabic: false),
+                       "ten days and five hours")
+        // One/two days and 11+ / 100+ day forms.
+        XCTAssertEqual(Core.durationWords(86400, arabic: true), "يوم واحد")
+        XCTAssertEqual(Core.durationWords(2 * 86400 + 3600, arabic: true),
+                       "يومان وساعة واحدة")
+        XCTAssertEqual(Core.durationWords(11 * 86400, arabic: true), "١١ يومًا")
+        XCTAssertEqual(Core.durationWords(366 * 86400, arabic: true), "٣٦٦ يوم")
+        XCTAssertEqual(Core.durationWords(366 * 86400, arabic: false), "366 days")
+        // 60...99 hours no longer overflow even before day splitting
+        // would apply, and absurd/non-finite input cannot trap.
+        XCTAssertEqual(Core.durationWords(60 * 3600, arabic: true),
+                       "يومان واثنتا عشرة ساعة")
+        XCTAssertEqual(Core.durationWords(-5000, arabic: true), "صفر ثانية")
+        XCTAssertEqual(Core.durationWords(.nan, arabic: false), "zero seconds")
+        XCTAssertEqual(Core.durationWords(.infinity, arabic: true), "صفر ثانية")
+        XCTAssertFalse(Core.durationWords(1e12, arabic: true).isEmpty)
+        XCTAssertFalse(Core.durationString(1e12, arabic: true).isEmpty)
+    }
     func testDayOffsetClampForSwipeBrowsing() {
         XCTAssertEqual(Core.clampedDayOffset(0), 0)
         XCTAssertEqual(Core.clampedDayOffset(366), 366)
