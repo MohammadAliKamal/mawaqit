@@ -54,45 +54,45 @@ platform :ios do
     # Guard: every muezzin key must resolve to its own distinct sound file (build 11 one-voice bug)
     sh("node ../scripts/check_sounds.js")
     api_key = asc_key
-    UI.user_error!("Missing signing secrets CERT_KEY_B64/CERT_CER_B64/PROFILE_B64") if ENV["CERT_KEY_B64"].to_s.empty?
 
     keychain_name = "ci"
     keychain_password = SecureRandom.hex(24)
+    cert_id = nil
     begin
       create_keychain(
         name: keychain_name,
         password: keychain_password,
         default_keychain: true,
         unlock: true,
-        timeout: 3600
+        timeout: 3600,
+        lock_when_sleeps: false
       )
 
-      kc = File.expand_path("~/Library/Keychains/ci-db")
-      key_path = File.expand_path("dist.key")
-      cer_path = File.expand_path("dist.cer")
-      File.binwrite(key_path, Base64.decode64(ENV["CERT_KEY_B64"]))
-      File.binwrite(cer_path, Base64.decode64(ENV["CERT_CER_B64"]))
-      sh("security import #{key_path} -k #{kc} -t priv -A -T /usr/bin/codesign -T /usr/bin/security")
-      sh("security import #{cer_path} -k #{kc} -t cert -A -T /usr/bin/codesign")
-      sh("security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k #{keychain_password} #{kc}")
-      sh("security find-identity -v -p codesigning #{kc}")
+      # Temporary distribution certificate created via ASC API for this run
+      # only (stored CERT_*/PROFILE_* secrets point at a revoked cert and the
+      # encrypted bundle password is unknown); deleted in ensure below.
+      get_certificates(
+        api_key: api_key,
+        keychain_path: File.expand_path("~/Library/Keychains/#{keychain_name}-db"),
+        keychain_password: keychain_password,
+        output_path: "build/signing"
+      )
+      cert_id = lane_context[SharedValues::CERT_CERTIFICATE_ID]
 
-      profile_path = File.expand_path("appstore.mobileprovision")
-      File.binwrite(profile_path, Base64.decode64(ENV["PROFILE_B64"]))
-      plist_xml = `security cms -D -i #{profile_path}`
-      profile_hash = CFPropertyList.native_types(CFPropertyList::List.new(data: plist_xml).value)
-      team_id = profile_hash["TeamIdentifier"].first
-      uuid = profile_hash["UUID"]
-
-      pp_dir = File.expand_path("~/Library/MobileDevice/Provisioning Profiles")
-      FileUtils.mkdir_p(pp_dir)
-      FileUtils.cp(profile_path, File.join(pp_dir, "#{uuid}.mobileprovision"))
-      profile_name = profile_hash["Name"]
+      # Fresh profile so it includes the temporary certificate.
+      get_provisioning_profile(
+        api_key: api_key,
+        app_identifier: APP_ID,
+        force: true,
+        output_path: "build/signing",
+        filename: "appstore.mobileprovision"
+      )
+      uuid = lane_context[SharedValues::SIGH_UUID]
 
       update_code_signing_settings(
         use_automatic_signing: false,
         path: PROJECT,
-        team_id: team_id,
+        team_id: "2WWMQW5TF5",
         code_sign_identity: "Apple Distribution",
         profile_uuid: uuid
       )
@@ -113,6 +113,12 @@ platform :ios do
         notify_external_testers: false
       )
     ensure
+      begin
+        Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.create(key_id: ENV["ASC_KEY_ID"], issuer_id: ENV["ASC_ISSUER_ID"], key: Base64.decode64(ENV["ASC_KEY_CONTENT"]))
+        Spaceship::ConnectAPI::Certificate.get(certificate_id: cert_id).delete! if cert_id
+      rescue => e
+        UI.important("cert cleanup skipped: #{e}")
+      end
       delete_keychain(name: keychain_name) rescue nil
     end
   end
