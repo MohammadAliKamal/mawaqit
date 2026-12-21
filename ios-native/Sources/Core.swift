@@ -117,10 +117,17 @@ public enum Core {
         return "\(c.day ?? 1) \(moEn[mo]) \(c.year ?? 0) AH"
     }
 
+    /// Whole seconds, clamped so non-finite or absurd intervals (e.g. a
+    /// prayer days away while browsing) can never trap on Int conversion.
+    private static func safeTotalSeconds(_ seconds: TimeInterval) -> Int {
+        guard seconds.isFinite else { return 0 }
+        return Int(min(max(seconds.rounded(), 0), 400 * 24 * 3600))
+    }
+
     /// h:mm:ss when there are hours, otherwise mm:ss with no leading
     /// zero hour (e.g. ١٥:٢٣) so VoiceOver does not read ٠ as midnight.
     public static func durationString(_ seconds: TimeInterval, arabic: Bool) -> String {
-        let total = max(0, Int(seconds.rounded()))
+        let total = safeTotalSeconds(seconds)
         let h = total / 3600, m = (total % 3600) / 60, s = total % 60
         let raw = h > 0 ? String(format: "%d:%02d:%02d", h, m, s)
                         : String(format: "%d:%02d", m, s)
@@ -129,7 +136,7 @@ public enum Core {
 
     /// Minutes:seconds, e.g. 13:51 (Arabic digits when arabic).
     public static func durationMMSS(_ seconds: TimeInterval, arabic: Bool) -> String {
-        let total = max(0, Int(seconds.rounded()))
+        let total = safeTotalSeconds(seconds)
         let raw = String(format: "%d:%02d", total / 60, total % 60)
         return arabic ? arabicDigits(raw) : raw
     }
@@ -138,20 +145,39 @@ public enum Core {
     /// «اثنتان وعشرون دقيقة وثلاث وخمسون ثانية», not as a clock time.
     /// Zero parts are omitted.
     public static func durationWords(_ seconds: TimeInterval, arabic: Bool) -> String {
-        let total = max(0, Int(seconds.rounded()))
-        let h = total / 3600, m = (total % 3600) / 60, s = total % 60
+        // Browsing future days makes the next adhan days away, so split
+        // out whole days first: hours then stay under 24 (build 47 passed
+        // e.g. 240 hours into the 1...59 word tables and crashed).
+        let total = safeTotalSeconds(seconds)
+        let d = total / 86400, h = (total % 86400) / 3600
+        let m = (total % 3600) / 60, s = total % 60
         if arabic {
             var parts: [String] = []
+            if d > 0 { parts.append(arabicDays(d)) }
             if h > 0 { parts.append(arabicUnit(h, one: "ساعة واحدة", two: "ساعتان", few: "ساعات", many: "ساعة")) }
             if m > 0 { parts.append(arabicUnit(m, one: "دقيقة واحدة", two: "دقيقتان", few: "دقائق", many: "دقيقة")) }
             if s > 0 { parts.append(arabicUnit(s, one: "ثانية واحدة", two: "ثانيتان", few: "ثوانٍ", many: "ثانية")) }
             return parts.isEmpty ? "صفر ثانية" : parts.joined(separator: " و")
         }
         var parts: [String] = []
+        if d > 0 { parts.append("\(englishNumber(d)) \(d == 1 ? "day" : "days")") }
         if h > 0 { parts.append("\(englishNumber(h)) \(h == 1 ? "hour" : "hours")") }
         if m > 0 { parts.append("\(englishNumber(m)) \(m == 1 ? "minute" : "minutes")") }
         if s > 0 { parts.append("\(englishNumber(s)) \(s == 1 ? "second" : "seconds")") }
         return parts.isEmpty ? "zero seconds" : parts.joined(separator: " and ")
+    }
+
+    /// «يوم واحد» / «يومان» / «٣ أيام» / «١١ يومًا» / «١٠٠ يوم».
+    /// Digits beyond two: VoiceOver reads the number itself, and the
+    /// browsing clamp keeps this within about a year.
+    private static func arabicDays(_ d: Int) -> String {
+        switch d {
+        case 1: return "يوم واحد"
+        case 2: return "يومان"
+        case 3...10: return "\(arabicDigits("\(d)")) أيام"
+        case 11...99: return "\(arabicDigits("\(d)")) يومًا"
+        default: return "\(arabicDigits("\(d)")) يوم"
+        }
     }
 
     private static func arabicUnit(_ n: Int, one: String, two: String, few: String, many: String) -> String {
@@ -163,11 +189,15 @@ public enum Core {
         }
     }
 
-    /// Feminine Arabic number words (ساعة/دقيقة/ثانية are feminine), 1...59.
+    /// Feminine Arabic number words (ساعة/دقيقة/ثانية are feminine), 1...99.
+    /// Anything outside falls back to digits instead of indexing past the
+    /// tables (the build-47 crash: tens[n / 10] with n >= 60).
     private static func arabicNumberFeminine(_ n: Int) -> String {
         let ones = ["", "واحدة", "اثنتان", "ثلاث", "أربع", "خمس", "ست", "سبع", "ثماني", "تسع"]
-        let tens = ["", "عشرة", "عشرون", "ثلاثون", "أربعون", "خمسون"]
+        let tens = ["", "عشرة", "عشرون", "ثلاثون", "أربعون", "خمسون",
+                    "ستون", "سبعون", "ثمانون", "تسعون"]
         switch n {
+        case ..<1, 100...: return arabicDigits("\(n)")
         case 1...9: return ones[n]
         case 10: return "عشر"
         case 11: return "إحدى عشرة"
@@ -185,7 +215,11 @@ public enum Core {
         let ones = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
                     "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen",
                     "seventeen", "eighteen", "nineteen"]
-        let tens = ["", "", "twenty", "thirty", "forty", "fifty"]
+        let tens = ["", "", "twenty", "thirty", "forty", "fifty",
+                    "sixty", "seventy", "eighty", "ninety"]
+        // Out-of-table values (days can exceed 99 while browsing) fall
+        // back to digits rather than indexing past the arrays.
+        if n < 0 || n >= 100 { return "\(n)" }
         if n < 20 { return ones[n] }
         let o = n % 10
         return o == 0 ? tens[n / 10] : "\(tens[n / 10])-\(ones[o])"
