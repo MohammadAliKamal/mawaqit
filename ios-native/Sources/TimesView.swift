@@ -9,6 +9,7 @@ import UIKit
 
 struct TimesView: View {
     @EnvironmentObject var store: SettingsStore
+    @EnvironmentObject var audio: AudioService
     @State private var dayOffset = 0
     @State private var now = Date()
     private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
@@ -22,7 +23,31 @@ struct TimesView: View {
     /// VoiceOver is scrolling it crashed) and clamped to a safe range.
     private func changeDay(by delta: Int) {
         DispatchQueue.main.async {
-            dayOffset = Core.clampedDayOffset(dayOffset + delta)
+            setDayOffset(Core.clampedDayOffset(dayOffset + delta))
+        }
+    }
+
+    /// Sounds only: audible tap (respecting the app-sounds setting) plus a
+    /// VoiceOver announcement of the new day, so a three-finger day change
+    /// is heard, not silent. Gestures and day logic are unchanged.
+    private func setDayOffset(_ newOffset: Int) {
+        guard newOffset != dayOffset else { return }
+        dayOffset = newOffset
+        if s.sfx { audio.playTap(style: s.tapSound, volume: s.vol) }
+        let day = Core.day(offset: newOffset, settings: s, loc: loc, now: now)
+        let relative: String
+        switch newOffset {
+        case 0: relative = arabic ? "اليوم" : "Today"
+        case 1: relative = arabic ? "غدا" : "Tomorrow"
+        case -1: relative = arabic ? "أمس" : "Yesterday"
+        default: relative = ""
+        }
+        let announcement = [relative,
+                            Core.gregorianString(day, arabic: arabic),
+                            Core.hijriString(day, arabic: arabic, adj: s.hijriAdj)]
+            .filter { !$0.isEmpty }.joined(separator: arabic ? "، " : ", ")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            UIAccessibility.post(notification: .announcement, argument: announcement)
         }
     }
 
@@ -98,7 +123,7 @@ struct TimesView: View {
                 }
                 if dayOffset != 0 {
                     Section {
-                        Button(arabic ? "العودة إلى اليوم" : "Back to today") { dayOffset = 0 }
+                        Button(arabic ? "العودة إلى اليوم" : "Back to today") { setDayOffset(0) }
                             .voOrder(total - 1, of: total, arabic: arabic)
                     }
                 }
