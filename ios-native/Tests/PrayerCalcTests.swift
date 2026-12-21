@@ -78,6 +78,12 @@ final class PrayerCalcTests: XCTestCase {
         XCTAssertEqual(Core.durationWords(60, arabic: false), "one minute")
         XCTAssertEqual(Core.durationWords(0, arabic: true), "صفر ثانية")
     }
+    func testDayOffsetClampForSwipeBrowsing() {
+        XCTAssertEqual(Core.clampedDayOffset(0), 0)
+        XCTAssertEqual(Core.clampedDayOffset(366), 366)
+        XCTAssertEqual(Core.clampedDayOffset(100000), 366)
+        XCTAssertEqual(Core.clampedDayOffset(-100000), -366)
+    }
     func testQiblaFromKuwaitCity() {
         XCTAssertEqual(PrayerCalc.qiblaBearing(lat: 29.3759, lon: 47.9774), 224.7, accuracy: 0.5)
     }
